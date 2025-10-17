@@ -1,1 +1,1 @@
-export * from './lib/simulator/simulator';
+export * from './lib/simulator';

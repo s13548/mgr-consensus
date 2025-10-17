@@ -1,0 +1,50 @@
+import { StateMachine } from '@consensus-simulator/state-machine';
+import {
+  NetworkNode,
+  NetworkNodeActions,
+  NodeId,
+  SimulatorNodeId,
+} from '@consensus-simulator/network';
+import {
+  ConsensusHandler,
+  ConsensusHandlerFactory,
+} from '@consensus-simulator/algorithm-api';
+import { Clock } from '@consensus-simulator/clock';
+
+import { ConsensusHandlerActionsImpl } from './consensus-handler-actions';
+import { StateMachineConfig } from './state-machine-config';
+
+export class SimulatorNode<
+  MessagePayload,
+  State extends PropertyKey,
+  Event extends PropertyKey
+> implements NetworkNode<MessagePayload>
+{
+  private readonly stateMachine: StateMachine<State, Event>;
+  private readonly consensusHandler: ConsensusHandler<MessagePayload>;
+
+  constructor(
+    clock: Clock,
+    networkNodeActions: NetworkNodeActions<MessagePayload>,
+    consensusHandlerFactory: ConsensusHandlerFactory<MessagePayload, Event>,
+    stateMachineConfig: StateMachineConfig<State, Event>,
+    nodeId: SimulatorNodeId
+  ) {
+    this.stateMachine = new StateMachine<State, Event>(
+      stateMachineConfig.transitions,
+      stateMachineConfig.initialState
+    );
+    const consensusHandlerActions = new ConsensusHandlerActionsImpl<
+      MessagePayload,
+      State,
+      Event
+    >(networkNodeActions, clock, this.stateMachine, nodeId);
+    this.consensusHandler = consensusHandlerFactory.create(
+      consensusHandlerActions
+    );
+  }
+
+  receiveMessage(from: NodeId, payload: MessagePayload): void {
+    this.consensusHandler.onMessage(from, payload);
+  }
+}

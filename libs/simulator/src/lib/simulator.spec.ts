@@ -1,0 +1,45 @@
+import { Simulator } from './simulator';
+import { fakeAsync, tick } from '@angular/core/testing';
+import { StateMachineConfig } from './state-machine-config';
+import {
+  RaftConsensusHandlerFactoryImpl,
+  RaftMessagePayload,
+} from '@consensus-simulator/raft';
+
+describe('simulator', () => {
+  it('should work', fakeAsync(() => {
+    const simulator = createSimulator();
+    tick(100000);
+    simulator.sendClientMessage();
+  }));
+});
+
+function createSimulator(): Simulator<
+  RaftMessagePayload<StateMachineEvent>,
+  StateMachineState,
+  StateMachineEvent
+> {
+  return new Simulator(
+    new RaftConsensusHandlerFactoryImpl<StateMachineEvent>(),
+    stateMachineConfig,
+    5
+  );
+}
+
+type StateMachineEvent = 'evt1' | 'evt2';
+type StateMachineState = 'state1' | 'state2';
+
+const stateMachineConfig: StateMachineConfig<
+  StateMachineState,
+  StateMachineEvent
+> = {
+  initialState: 'state1',
+  transitions: {
+    state1: {
+      evt1: 'state2',
+    },
+    state2: {
+      evt2: 'state1',
+    },
+  },
+};
