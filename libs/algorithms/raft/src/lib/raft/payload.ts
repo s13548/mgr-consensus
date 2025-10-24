@@ -1,3 +1,5 @@
+import { ClientMessagePayload } from '@consensus-simulator/algorithm-api';
+
 export type RequestVote = {
   readonly type: 'RequestVote';
   readonly term: number;
@@ -41,18 +43,6 @@ export type InstallSnapshotResponse = {
   // todo
 };
 
-export type ClientRequest<Event> = {
-  readonly type: 'ClientRequest';
-  readonly event: Event;
-  readonly requestId: string;
-};
-
-export type ClientResponse = {
-  readonly type: 'ClientResponse';
-  readonly success: boolean;
-  readonly requestId: string;
-};
-
 export type RaftMessagePayload<Event> =
   | RequestVote
   | RequestVoteResponse
@@ -60,5 +50,4 @@ export type RaftMessagePayload<Event> =
   | AppendEntriesResponse
   | InstallSnapshot
   | InstallSnapshotResponse
-  | ClientRequest<Event>
-  | ClientResponse;
+  | ClientMessagePayload<Event>;

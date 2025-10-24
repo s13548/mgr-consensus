@@ -6,7 +6,7 @@ import {
 } from '@consensus-simulator/network';
 import { Clock, Timer, TimerActions } from '@consensus-simulator/clock';
 import { StateMachine } from '@consensus-simulator/state-machine';
-import { Observable, Subject } from 'rxjs';
+import { Observable, ReplaySubject } from 'rxjs';
 import { stringify } from '@consensus-simulator/qol';
 
 export class ConsensusHandlerActionsImpl<
@@ -15,7 +15,7 @@ export class ConsensusHandlerActionsImpl<
   Event extends PropertyKey
 > implements ConsensusHandlerActions<MessagePayload, Event>
 {
-  private readonly eventsSubject = new Subject<ConsensusHandlerEvent>();
+  private readonly eventsSubject = new ReplaySubject<ConsensusHandlerEvent>();
 
   constructor(
     private readonly networkNodeActions: NetworkNodeActions<MessagePayload>,

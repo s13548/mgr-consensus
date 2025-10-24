@@ -24,15 +24,25 @@
         }
       </ul>
     </div>
-    <div>
+    <div style="display: flex; flex-direction: column;">
       @if (selectedNodeIdValue) {
-        <h2>Events - {{ selectedNodeIdValue }}</h2>
-        <ul>
-          @let events = nodesEventLogValue.get(selectedNodeIdValue) || [];
-          @for (event of events; track event) {
-            <li>{{ JSON.stringify(event) }}</li>
+        <h2>Selected node: {{ selectedNodeIdValue }}</h2>
+        <div style="height: 1rem;">
+          @if (selectedNodeIdValue && isSimulatorNodeId(selectedNodeIdValue)) {
+            <button (click)="sendClientRequest(selectedNodeIdValue)">Send client request</button>
           }
-        </ul>
+        </div>
+        <div>
+          <h3>Events</h3>
+          <ul>
+            @let events = nodesEventLogValue.get(selectedNodeIdValue);
+            @if (events) {
+              @for (event of events; track trackByIdentity($index, event)) {
+                <li>{{ JSON.stringify(event) }}</li>
+              }
+            }
+          </ul>
+        </div>
       }
     </div>
   </div>

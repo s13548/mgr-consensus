@@ -5,45 +5,72 @@ import {
   NetworkNodeFactory,
 } from './network-node';
 import { Clock } from '@consensus-simulator/clock';
-import { Observable, Subject } from 'rxjs';
+import { Observable, ReplaySubject } from 'rxjs';
 
 export class Network<MessagePayload> {
   private readonly nodes: ReadonlyMap<NodeId, NetworkNode<MessagePayload>>;
-  private readonly eventsSubject = new Subject<NetworkEvent<MessagePayload>>();
+  private readonly eventsSubject = new ReplaySubject<
+    NetworkEvent<MessagePayload>
+  >();
 
   constructor(
     private readonly clock: Clock,
     nodeIds: ReadonlyArray<SimulatorNodeId>,
-    nodeFactory: NetworkNodeFactory<MessagePayload>
+    nodeFactory: NetworkNodeFactory<MessagePayload>,
+    clientHandler: NetworkNode<MessagePayload>
   ) {
-    this.nodes = new Map(
+    this.clock.startTimer(0, () =>
+      this.eventsSubject.next({
+        type: 'node-created',
+        nodeId: 'client',
+        timestamp: this.clock.getTicksElapsed(),
+      })
+    );
+    const nodes: Map<NodeId, NetworkNode<MessagePayload>> = new Map(
       nodeIds.map((nodeId: SimulatorNodeId) => {
-        const networkNodeActions: NetworkNodeActions<MessagePayload> = {
-          send: (to, payload) => {
-            this.send(nodeId, to, payload);
-          },
-          getAllNodes: () => {
-            return nodeIds;
-          },
-        };
-        const node = nodeFactory.create(networkNodeActions, nodeId);
+        const node = this.createNode(nodeId, nodeIds, nodeFactory);
         return [nodeId, node];
       })
     );
+    nodes.set('client', clientHandler);
+    this.nodes = nodes;
   }
 
   public getEvents(): Observable<NetworkEvent<MessagePayload>> {
     return this.eventsSubject.asObservable();
   }
 
-  public sendClientMessage(): void {
-    // todo
+  public sendClientMessage(to: SimulatorNodeId, payload: MessagePayload): void {
+    this.send('client', to, payload);
+  }
+
+  private createNode(
+    nodeId: SimulatorNodeId,
+    nodeIds: ReadonlyArray<SimulatorNodeId>,
+    nodeFactory: NetworkNodeFactory<MessagePayload>
+  ): NetworkNode<MessagePayload> {
+    this.clock.startTimer(0, () =>
+      this.eventsSubject.next({
+        type: 'node-created',
+        nodeId: nodeId,
+        timestamp: this.clock.getTicksElapsed(),
+      })
+    );
+    const networkNodeActions: NetworkNodeActions<MessagePayload> = {
+      send: (to, payload) => {
+        this.send(nodeId, to, payload);
+      },
+      getAllNodes: () => {
+        return nodeIds;
+      },
+    };
+    return nodeFactory.create(networkNodeActions, nodeId);
   }
 
   private send(from: NodeId, to: NodeId, payload: MessagePayload): void {
     const node = this.nodes.get(to);
     if (!node) {
-      throw new Error(`Node ${to} not found`);
+      throw new Error(`Node "${to}" not found`);
     }
     const delay = 1;
     this.eventsSubject.next({
@@ -82,4 +109,9 @@ export type NetworkEvent<MessagePayload> =
       readonly to: NodeId;
       readonly timestamp: number;
       readonly payload: MessagePayload;
+    }
+  | {
+      readonly type: 'node-created';
+      readonly nodeId: NodeId;
+      readonly timestamp: number;
     };

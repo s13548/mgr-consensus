@@ -1,4 +1,7 @@
-import { ConsensusHandler } from '@consensus-simulator/algorithm-api';
+import {
+  ClientResponse,
+  ConsensusHandler,
+} from '@consensus-simulator/algorithm-api';
 import {
   isClientNodeId,
   isSimulatorNodeId,
@@ -81,7 +84,13 @@ export class RaftConsensusHandler<Event>
       case 'ClientRequest':
         if (isClientNodeId(from)) {
           // todo
-          throw new Error('not implemented');
+          const msg: ClientResponse = {
+            type: 'ClientResponse',
+            requestId: payload.requestId,
+            success: false,
+          };
+          // todo
+          this.consensusHandlerActions.sendMessage(from, msg);
         }
         return;
       case 'ClientResponse':

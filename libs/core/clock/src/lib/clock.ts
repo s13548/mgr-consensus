@@ -28,6 +28,10 @@ export class Clock {
     }
   }
 
+  public rerunCurrentTick(): void {
+    this.runCurrentTick();
+  }
+
   public startTimer(delay: number, action: TimerActions): Timer {
     const timer: InternalTimer = {
       executeAtTick: this.ticksElapsed + delay,
@@ -42,6 +46,10 @@ export class Clock {
 
   private tick(): boolean {
     this.ticksElapsed++;
+    return this.runCurrentTick();
+  }
+
+  private runCurrentTick(): boolean {
     let anyExecuted = false;
     let anyExecutedInIteration: boolean;
     do {

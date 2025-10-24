@@ -5,12 +5,20 @@ import {
   SimulatorEvent,
   StateMachineConfig,
 } from '@consensus-simulator/simulator';
-import { RaftConsensusHandlerFactoryImpl } from '@consensus-simulator/raft';
+import {
+  RaftConsensusHandlerFactoryImpl,
+  RaftMessagePayload,
+} from '@consensus-simulator/raft';
 import { toObservable } from '@angular/core/rxjs-interop';
 import { mergeMap, of } from 'rxjs';
-import { NodeId } from '@consensus-simulator/network';
+import {
+  isSimulatorNodeId,
+  NodeId,
+  SimulatorNodeId,
+} from '@consensus-simulator/network';
 import { NgStyle } from '@angular/common';
 import { doWithErrorHandling } from '@consensus-simulator/qol';
+import { ClientRequest } from '@consensus-simulator/algorithm-api';
 
 @Component({
   imports: [RouterModule, NgStyle],
@@ -21,13 +29,15 @@ import { doWithErrorHandling } from '@consensus-simulator/qol';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class App {
-  protected readonly nodesEventLog = signal<NodesEventLog<any>>(new Map());
+  protected readonly nodesEventLog = signal<
+    NodesEventLog<RaftMessagePayload<StateMachineEvent>>
+  >(new Map());
   protected readonly selectedNodeId = signal<NodeId | null>(null);
   protected readonly errors = signal<ReadonlyArray<Error>>([]);
   private readonly simulator = signal<Simulator<
-    any,
-    PropertyKey,
-    PropertyKey
+    RaftMessagePayload<StateMachineEvent>,
+    StateMachineState,
+    StateMachineEvent
   > | null>(null);
 
   constructor() {
@@ -41,6 +51,8 @@ export class App {
             case 'message-sent':
               return appendNodeEventLog(nodesEventLog, event.from, event);
             case 'node-log':
+              return appendNodeEventLog(nodesEventLog, event.nodeId, event);
+            case 'node-created':
               return appendNodeEventLog(nodesEventLog, event.nodeId, event);
           }
         });
@@ -63,6 +75,21 @@ export class App {
     );
   }
 
+  protected sendClientRequest(nodeId: SimulatorNodeId): void {
+    const simulator = this.simulator();
+    doWithErrorHandling(
+      () => {
+        const msg: ClientRequest<StateMachineEvent> = {
+          type: 'ClientRequest',
+          event: 'evt1',
+          requestId: '123',
+        };
+        simulator?.sendClientMessage(nodeId, msg);
+      },
+      (err) => this.onError(err)
+    );
+  }
+
   protected selectNode(nodeId: NodeId): void {
     this.selectedNodeId.set(nodeId);
   }
@@ -70,10 +97,20 @@ export class App {
   protected createSimulator(): void {
     const simulator = doWithErrorHandling(
       () =>
-        new Simulator(
+        new Simulator<
+          RaftMessagePayload<StateMachineEvent>,
+          StateMachineState,
+          StateMachineEvent
+        >(
           new RaftConsensusHandlerFactoryImpl<StateMachineEvent>(),
           stateMachineConfig,
-          5
+          5,
+          {
+            receiveMessage: (
+              from: NodeId,
+              payload: RaftMessagePayload<StateMachineEvent>
+            ) => this.asd(from, payload),
+          }
         ),
       (err) => this.onError(err)
     );
@@ -83,12 +120,25 @@ export class App {
     this.nodesEventLog.set(new Map());
   }
 
+  private asd(
+    from: NodeId,
+    payload: RaftMessagePayload<StateMachineEvent>
+  ): void {
+    console.log(
+      `Client received message from ${from}: ${JSON.stringify(payload)}`
+    );
+  }
+
   private onError(err: Error): void {
     console.error(err);
     this.errors.update((errors) => [...errors, err]);
   }
 
   protected readonly JSON = JSON;
+  protected readonly isSimulatorNodeId = isSimulatorNodeId;
+  protected trackByIdentity<T>(index: number, item: T): T {
+    return item;
+  }
 }
 
 type SingleNodeEventLog<MessagePayload> = ReadonlyArray<
