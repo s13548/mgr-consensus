@@ -6,6 +6,8 @@ import {
 } from '@consensus-simulator/network';
 import { Clock, Timer, TimerActions } from '@consensus-simulator/clock';
 import { StateMachine } from '@consensus-simulator/state-machine';
+import { Observable, Subject } from 'rxjs';
+import { stringify } from '@consensus-simulator/qol';
 
 export class ConsensusHandlerActionsImpl<
   MessagePayload,
@@ -13,12 +15,18 @@ export class ConsensusHandlerActionsImpl<
   Event extends PropertyKey
 > implements ConsensusHandlerActions<MessagePayload, Event>
 {
+  private readonly eventsSubject = new Subject<ConsensusHandlerEvent>();
+
   constructor(
     private readonly networkNodeActions: NetworkNodeActions<MessagePayload>,
     private readonly clock: Clock,
     private readonly stateMachine: StateMachine<State, Event>,
     private readonly nodeId: SimulatorNodeId
   ) {}
+
+  public getEvents(): Observable<ConsensusHandlerEvent> {
+    return this.eventsSubject.asObservable();
+  }
 
   public getMyId(): SimulatorNodeId {
     return this.nodeId;
@@ -28,11 +36,11 @@ export class ConsensusHandlerActionsImpl<
     this.networkNodeActions.send(to, payload);
   }
 
-  public commitEvent(event: Event): void {
+  public applyEvent(event: Event): void {
     this.stateMachine.send(event);
   }
 
-  public getAllNodes(): ReadonlyArray<NodeId> {
+  public getAllNodes(): ReadonlyArray<SimulatorNodeId> {
     return this.networkNodeActions.getAllNodes();
   }
 
@@ -42,6 +50,20 @@ export class ConsensusHandlerActionsImpl<
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   public log(...data: any[]): void {
-    console.log(this.clock.getTicksElapsed(), `${this.nodeId}: `, ...data);
+    this.eventsSubject.next({
+      type: 'node-log',
+      nodeId: this.nodeId,
+      timestamp: this.clock.getTicksElapsed(),
+      message: data.map((v) => stringify(v)).join(' '),
+    });
   }
 }
+
+export type ConsensusHandlerEvent = ConsensusHandlerLogEvent;
+
+type ConsensusHandlerLogEvent = {
+  readonly type: 'node-log';
+  readonly nodeId: SimulatorNodeId;
+  readonly timestamp: number;
+  readonly message: string;
+};

@@ -1,2 +1,50 @@
-<app-nx-welcome></app-nx-welcome>
-<router-outlet></router-outlet>
+<div style="display: flex; flex-direction: column; gap: 1rem;">
+  <div style="display: flex; flex-direction: row; gap: 1rem;">
+    <button (click)="createSimulator()">create simulator</button>
+    <button (click)="runTicks(1)">Run 1 tick</button>
+    <button (click)="runTicks(10)">Run 10 ticks</button>
+    <button (click)="runTicks(100)">Run 100 ticks</button>
+    <button (click)="runUntilEvent()">Run until event</button>
+  </div>
+
+  <div style="display: flex; flex-direction: row; gap: 1rem;">
+    <div>
+      <h2>Nodes</h2>
+      <ul>
+        @let nodesEventLogValue = nodesEventLog();
+        @let selectedNodeIdValue = selectedNodeId();
+        @for (entry of nodesEventLogValue; track entry[0]) {
+          @let nodeId = entry[0];
+          <li [ngStyle]="{'background': nodeId === selectedNodeIdValue ? 'red' : '' }">
+            {{ nodeId }}
+            @if (nodeId !== selectedNodeIdValue) {
+              <button (click)="selectNode(nodeId)">select</button>
+            }
+          </li>
+        }
+      </ul>
+    </div>
+    <div>
+      @if (selectedNodeIdValue) {
+        <h2>Events - {{ selectedNodeIdValue }}</h2>
+        <ul>
+          @let events = nodesEventLogValue.get(selectedNodeIdValue) || [];
+          @for (event of events; track event) {
+            <li>{{ JSON.stringify(event) }}</li>
+          }
+        </ul>
+      }
+    </div>
+  </div>
+  @let errorsValue = errors();
+  @if (errorsValue.length > 0) {
+    <div>
+      <h2>Errors</h2>
+      <ul>
+        @for (error of errorsValue; track error) {
+          <li>{{ error }}</li>
+        }
+      </ul>
+    </div>
+  }
+</div>

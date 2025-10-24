@@ -1,13 +1,136 @@
-import { Component } from '@angular/core';
+import { ChangeDetectionStrategy, Component, signal } from '@angular/core';
 import { RouterModule } from '@angular/router';
-import { NxWelcome } from './nx-welcome';
+import {
+  Simulator,
+  SimulatorEvent,
+  StateMachineConfig,
+} from '@consensus-simulator/simulator';
+import { RaftConsensusHandlerFactoryImpl } from '@consensus-simulator/raft';
+import { toObservable } from '@angular/core/rxjs-interop';
+import { mergeMap, of } from 'rxjs';
+import { NodeId } from '@consensus-simulator/network';
+import { NgStyle } from '@angular/common';
+import { doWithErrorHandling } from '@consensus-simulator/qol';
 
 @Component({
-  imports: [NxWelcome, RouterModule],
+  imports: [RouterModule, NgStyle],
   selector: 'app-root',
   templateUrl: './app.html',
   styleUrl: './app.scss',
+  standalone: true,
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class App {
-  protected title = 'consensus-simulator';
+  protected readonly nodesEventLog = signal<NodesEventLog<any>>(new Map());
+  protected readonly selectedNodeId = signal<NodeId | null>(null);
+  protected readonly errors = signal<ReadonlyArray<Error>>([]);
+  private readonly simulator = signal<Simulator<
+    any,
+    PropertyKey,
+    PropertyKey
+  > | null>(null);
+
+  constructor() {
+    toObservable(this.simulator)
+      .pipe(mergeMap((simulator) => (simulator ? simulator.getEvents() : of())))
+      .subscribe((event) => {
+        this.nodesEventLog.update((nodesEventLog) => {
+          switch (event.type) {
+            case 'message-received':
+              return appendNodeEventLog(nodesEventLog, event.to, event);
+            case 'message-sent':
+              return appendNodeEventLog(nodesEventLog, event.from, event);
+            case 'node-log':
+              return appendNodeEventLog(nodesEventLog, event.nodeId, event);
+          }
+        });
+      });
+  }
+
+  protected runUntilEvent(): void {
+    const simulator = this.simulator();
+    doWithErrorHandling(
+      () => simulator?.doTicks({ type: 'until-next-event', maxTicks: 10000 }),
+      (err) => this.onError(err)
+    );
+  }
+
+  protected runTicks(ticks: number): void {
+    const simulator = this.simulator();
+    doWithErrorHandling(
+      () => simulator?.doTicks({ type: 'ticks', ticks }),
+      (err) => this.onError(err)
+    );
+  }
+
+  protected selectNode(nodeId: NodeId): void {
+    this.selectedNodeId.set(nodeId);
+  }
+
+  protected createSimulator(): void {
+    const simulator = doWithErrorHandling(
+      () =>
+        new Simulator(
+          new RaftConsensusHandlerFactoryImpl<StateMachineEvent>(),
+          stateMachineConfig,
+          5
+        ),
+      (err) => this.onError(err)
+    );
+    this.errors.set([]);
+    this.simulator.set(simulator);
+    this.selectedNodeId.set(null);
+    this.nodesEventLog.set(new Map());
+  }
+
+  private onError(err: Error): void {
+    console.error(err);
+    this.errors.update((errors) => [...errors, err]);
+  }
+
+  protected readonly JSON = JSON;
 }
+
+type SingleNodeEventLog<MessagePayload> = ReadonlyArray<
+  SimulatorEvent<MessagePayload>
+>;
+type NodesEventLog<MessagePayload> = ReadonlyMap<
+  NodeId,
+  SingleNodeEventLog<MessagePayload>
+>;
+
+function appendNodeEventLog<MessagePayload>(
+  nodesEventLog: NodesEventLog<MessagePayload>,
+  nodeId: NodeId,
+  event: SimulatorEvent<MessagePayload>
+): NodesEventLog<MessagePayload> {
+  const mutableNodesEventLog = new Map<
+    NodeId,
+    SingleNodeEventLog<MessagePayload>
+  >(nodesEventLog);
+  const singleNodeEventLog = nodesEventLog.get(nodeId);
+  const mutableSingleNodeEventLog = singleNodeEventLog
+    ? [...singleNodeEventLog]
+    : [];
+  mutableSingleNodeEventLog.push(event);
+  mutableNodesEventLog.set(nodeId, mutableSingleNodeEventLog);
+  return mutableNodesEventLog;
+}
+
+type StateMachineEvent = 'evt1' | 'evt2';
+type StateMachineState = 'state1' | 'state2';
+
+const stateMachineConfig: StateMachineConfig<
+  StateMachineState,
+  StateMachineEvent
+> = {
+  initialState: 'state1',
+  transitions: {
+    state1: {
+      evt1: 'state2',
+    },
+    state2: {
+      evt2: 'state1',
+    },
+  },
+};

@@ -10,8 +10,8 @@ export interface ConsensusHandlerFactory<MessagePayload, Event> {
 export interface ConsensusHandlerActions<MessagePayload, Event> {
   readonly getMyId: () => SimulatorNodeId;
   readonly sendMessage: (to: NodeId, payload: MessagePayload) => void;
-  readonly commitEvent: (event: Event) => void;
-  readonly getAllNodes: () => ReadonlyArray<NodeId>;
+  readonly applyEvent: (event: Event) => void;
+  readonly getAllNodes: () => ReadonlyArray<SimulatorNodeId>;
   readonly schedule: (delay: number, action: TimerActions) => Timer;
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   readonly log: (...data: any[]) => void;

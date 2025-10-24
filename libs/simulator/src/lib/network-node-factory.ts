@@ -15,6 +15,8 @@ export class NetworkNodeFactoryImpl<
   Event extends PropertyKey
 > implements NetworkNodeFactory<MessagePayload>
 {
+  private readonly nodes: SimulatorNode<MessagePayload, State, Event>[] = [];
+
   constructor(
     private readonly clock: Clock,
     private readonly consensusHandlerFactory: ConsensusHandlerFactory<
@@ -24,16 +26,24 @@ export class NetworkNodeFactoryImpl<
     private readonly stateMachineConfig: StateMachineConfig<State, Event>
   ) {}
 
+  public getNodes(): ReadonlyArray<
+    SimulatorNode<MessagePayload, State, Event>
+  > {
+    return this.nodes;
+  }
+
   public create(
     networkNodeActions: NetworkNodeActions<MessagePayload>,
     nodeId: SimulatorNodeId
   ): NetworkNode<MessagePayload> {
-    return new SimulatorNode(
+    const node = new SimulatorNode(
       this.clock,
       networkNodeActions,
       this.consensusHandlerFactory,
       this.stateMachineConfig,
       nodeId
     );
+    this.nodes.push(node);
+    return node;
   }
 }

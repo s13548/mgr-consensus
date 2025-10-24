@@ -13,5 +13,5 @@ export interface NetworkNodeFactory<MessagePayload> {
 
 export interface NetworkNodeActions<MessagePayload> {
   readonly send: (to: NodeId, payload: MessagePayload) => void;
-  readonly getAllNodes: () => ReadonlyArray<NodeId>;
+  readonly getAllNodes: () => ReadonlyArray<SimulatorNodeId>;
 }

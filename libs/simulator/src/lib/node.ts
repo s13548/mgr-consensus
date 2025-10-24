@@ -11,8 +11,12 @@ import {
 } from '@consensus-simulator/algorithm-api';
 import { Clock } from '@consensus-simulator/clock';
 
-import { ConsensusHandlerActionsImpl } from './consensus-handler-actions';
+import {
+  ConsensusHandlerActionsImpl,
+  ConsensusHandlerEvent,
+} from './consensus-handler-actions';
 import { StateMachineConfig } from './state-machine-config';
+import { Observable } from 'rxjs';
 
 export class SimulatorNode<
   MessagePayload,
@@ -21,6 +25,11 @@ export class SimulatorNode<
 > implements NetworkNode<MessagePayload>
 {
   private readonly stateMachine: StateMachine<State, Event>;
+  private readonly consensusHandlerActions: ConsensusHandlerActionsImpl<
+    MessagePayload,
+    State,
+    Event
+  >;
   private readonly consensusHandler: ConsensusHandler<MessagePayload>;
 
   constructor(
@@ -34,17 +43,23 @@ export class SimulatorNode<
       stateMachineConfig.transitions,
       stateMachineConfig.initialState
     );
-    const consensusHandlerActions = new ConsensusHandlerActionsImpl<
+    this.consensusHandlerActions = new ConsensusHandlerActionsImpl<
       MessagePayload,
       State,
       Event
     >(networkNodeActions, clock, this.stateMachine, nodeId);
     this.consensusHandler = consensusHandlerFactory.create(
-      consensusHandlerActions
+      this.consensusHandlerActions
     );
+  }
+
+  public getEvents(): Observable<SimulatorNodeEvent> {
+    return this.consensusHandlerActions.getEvents();
   }
 
   receiveMessage(from: NodeId, payload: MessagePayload): void {
     this.consensusHandler.onMessage(from, payload);
   }
 }
+
+export type SimulatorNodeEvent = ConsensusHandlerEvent;

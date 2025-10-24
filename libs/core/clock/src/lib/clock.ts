@@ -1,13 +1,31 @@
+import { TicksToRun, Timer, TimerActions } from './model';
+
 export class Clock {
   private ticksElapsed = 0;
   private timers: InternalTimer[] = [];
 
-  public constructor() {
-    setInterval(() => this.tick(), 100);
-  }
-
   public getTicksElapsed(): number {
     return this.ticksElapsed;
+  }
+
+  public doTicks(ticksToRun: TicksToRun): void {
+    switch (ticksToRun.type) {
+      case 'ticks': {
+        for (let i = 0; i < ticksToRun.ticks; i++) {
+          this.tick();
+        }
+        return;
+      }
+      case 'until-next-event': {
+        for (let i = 0; i < ticksToRun.maxTicks; i++) {
+          const anyExecuted = this.tick();
+          if (anyExecuted) {
+            return;
+          }
+        }
+        return;
+      }
+    }
   }
 
   public startTimer(delay: number, action: TimerActions): Timer {
@@ -22,15 +40,20 @@ export class Clock {
     return timer;
   }
 
-  private tick(): void {
+  private tick(): boolean {
     this.ticksElapsed++;
-    let anyExecuted: boolean;
+    let anyExecuted = false;
+    let anyExecutedInIteration: boolean;
     do {
       const findSmallestResult = findSmallest(this.timers, this.ticksElapsed);
       this.timers = [...findSmallestResult.others];
       findSmallestResult.timer?.execute();
-      anyExecuted = findSmallestResult.timer != null;
-    } while (anyExecuted);
+      anyExecutedInIteration = findSmallestResult.timer != null;
+      if (anyExecutedInIteration) {
+        anyExecuted = true;
+      }
+    } while (anyExecutedInIteration);
+    return anyExecuted;
   }
 }
 
@@ -40,18 +63,15 @@ function findSmallest(
 ): FindSmallestResult {
   const smallest: InternalTimer | null = timers
     .filter((t) => t.executeAtTick <= maxExecuteAt)
-    .reduce(
-      (prev: InternalTimer | null, current: InternalTimer) =>{
-        if (prev == null) {
-          return current;
-        }
-        if (current.executeAtTick < prev.executeAtTick) {
-          return current;
-        }
-        return prev;
-      },
-      null
-    );
+    .reduce((prev: InternalTimer | null, current: InternalTimer) => {
+      if (prev == null) {
+        return current;
+      }
+      if (current.executeAtTick < prev.executeAtTick) {
+        return current;
+      }
+      return prev;
+    }, null);
   return {
     timer: smallest,
     others: timers.filter((t) => t !== smallest),
@@ -66,10 +86,4 @@ interface FindSmallestResult {
 interface InternalTimer extends Timer {
   readonly executeAtTick: number;
   readonly execute: TimerActions;
-}
-
-export type TimerActions = () => void;
-
-export interface Timer {
-  readonly cancel: () => void;
 }
