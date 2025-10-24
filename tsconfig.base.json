@@ -30,6 +30,9 @@
       "@consensus-simulator/qol": [
         "libs/core/qol/src/index.ts"
       ],
+      "@consensus-simulator/raft": [
+        "libs/algorithms/raft/src/index.ts"
+      ],
       "@consensus-simulator/simulator": [
         "libs/simulator/src/index.ts"
       ],

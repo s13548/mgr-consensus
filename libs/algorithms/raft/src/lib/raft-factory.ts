@@ -1,0 +1,17 @@
+import {
+  ConsensusHandler,
+  ConsensusHandlerActions,
+  ConsensusHandlerFactory,
+} from '@consensus-simulator/algorithm-api';
+import { RaftMessagePayload } from './raft/payload';
+import { RaftConsensusHandler } from './raft';
+
+export class RaftConsensusHandlerFactoryImpl<Event>
+  implements ConsensusHandlerFactory<RaftMessagePayload<Event>, Event>
+{
+  public create(
+    actions: ConsensusHandlerActions<RaftMessagePayload<Event>, Event>
+  ): ConsensusHandler<RaftMessagePayload<Event>> {
+    return new RaftConsensusHandler<Event>(actions);
+  }
+}
