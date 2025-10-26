@@ -13,3 +13,15 @@ export function mapGetOrDefault<K, V>(
   }
   return value;
 }
+
+export function recordGetOrDefault<K extends PropertyKey, V>(
+  record: Readonly<Record<K, V>>,
+  key: K,
+  defaultValue: V
+): V {
+  const value = record[key];
+  if (value === undefined) {
+    return defaultValue;
+  }
+  return value;
+}

@@ -2,7 +2,7 @@ import { SimulatorNodeId } from '@consensus-simulator/network';
 import { AppendEntriesResponse } from '../payload';
 import { MessageHandlerActions } from '../message-handler-actions';
 import { LeaderNodeState } from '../state';
-import { mapGetOrDefault } from '@consensus-simulator/qol';
+import { recordGetOrDefault } from '@consensus-simulator/qol';
 
 export function onAppendEntriesResponse<Event>(
   from: SimulatorNodeId,
@@ -42,7 +42,7 @@ function findMatchIndexMedian(
 ): number {
   const matchIndexMap: Map<SimulatorNodeId, number> = new Map();
   otherNodeIds.forEach((nodeId: SimulatorNodeId) => {
-    const nodeMatchIndex = mapGetOrDefault(state.matchIndex, nodeId, 0);
+    const nodeMatchIndex = recordGetOrDefault(state.matchIndex, nodeId, 0);
     matchIndexMap.set(nodeId, nodeMatchIndex);
   });
   const matchIndexSorted = [lastLogIndex, ...matchIndexMap.values()].sort(

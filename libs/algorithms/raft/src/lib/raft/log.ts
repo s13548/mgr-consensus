@@ -59,7 +59,7 @@ export class Log<Event> {
     }
     const fromEntryIdx = fromIndex - this.beforeEntries.index - 1;
     const toEntryIdx = toIndex - this.beforeEntries.index - 1;
-    return this.entries.slice(fromEntryIdx, toEntryIdx + 1);
+    return this.entries.slice(fromEntryIdx - 1, toEntryIdx + 1);
   }
 
   public getCommitIndex(): number {

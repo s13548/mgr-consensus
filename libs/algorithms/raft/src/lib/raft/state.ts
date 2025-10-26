@@ -13,9 +13,10 @@ export type NodeState = CommonNodeState &
 
 export type LeaderNodeState = CommonNodeState & {
   readonly mode: 'leader';
-  readonly nextIndex: ReadonlyMap<SimulatorNodeId, number>;
-  readonly matchIndex: ReadonlyMap<SimulatorNodeId, number>;
+  readonly nextIndex: Readonly<Record<SimulatorNodeId, number>>;
+  readonly matchIndex: Readonly<Record<SimulatorNodeId, number>>;
 };
+
 
 export type CandidateNodeState = CommonNodeState & {
   readonly mode: 'candidate';

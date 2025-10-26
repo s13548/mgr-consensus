@@ -105,10 +105,11 @@ export class RaftConsensusHandler<Event>
 
   private updateState(newState: NodeState): void {
     this.consensusHandlerActions.log(
-      'update state',
+      'update state\n',
       this.nodeState,
-      '->',
-      newState
+      '\n->\n',
+      newState,
+      '\n'
     );
     this.nodeState = newState;
   }

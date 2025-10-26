@@ -9,7 +9,7 @@ import {
   RequestVoteResponse,
 } from './payload';
 import { ConsensusHandlerActions } from '@consensus-simulator/algorithm-api';
-import { mapGetOrDefault } from '@consensus-simulator/qol';
+import { recordGetOrDefault } from '@consensus-simulator/qol';
 
 export type RaftConsensusHandlerActions<Event> = ConsensusHandlerActions<
   RaftMessagePayload<Event>,
@@ -133,8 +133,8 @@ export class MessageHandlerActionsImpl<Event>
     this.stateUpdater({
       currentTerm: currentState.currentTerm,
       mode: 'leader',
-      nextIndex: new Map(),
-      matchIndex: new Map(),
+      nextIndex: {},
+      matchIndex: {},
     });
   }
 
@@ -216,14 +216,19 @@ export class MessageHandlerActionsImpl<Event>
     if (state.mode !== 'leader') {
       throw new Error('Cannot decrement next index - not in leader mode');
     }
-    const nextIndex = new Map(state.nextIndex);
-    const oldNextIndexValue = mapGetOrDefault(nextIndex, nodeId, lastLogIndex);
+    const oldNextIndexValue = recordGetOrDefault(
+      state.nextIndex,
+      nodeId,
+      lastLogIndex
+    );
     const newNextIndexValue = Math.max(0, oldNextIndexValue - 1);
-    nextIndex.set(nodeId, newNextIndexValue);
     this.stateUpdater({
       currentTerm: state.currentTerm,
       mode: 'leader',
-      nextIndex,
+      nextIndex: {
+        ...state.nextIndex,
+        [nodeId]: newNextIndexValue,
+      },
       matchIndex: state.matchIndex,
     });
   }
@@ -244,15 +249,17 @@ export class MessageHandlerActionsImpl<Event>
         `Cannot increment match and next index - invalid match index [matchIndex(${matchIndex}) > lastLogIndex(${lastLogIndex})]`
       );
     }
-    const nextIndexMap = new Map(state.nextIndex);
-    const matchIndexMap = new Map(state.matchIndex);
-    nextIndexMap.set(nodeId, matchIndex + 1);
-    matchIndexMap.set(nodeId, matchIndex);
     this.stateUpdater({
       currentTerm: state.currentTerm,
       mode: 'leader',
-      nextIndex: nextIndexMap,
-      matchIndex: matchIndexMap,
+      nextIndex: {
+        ...state.nextIndex,
+        [nodeId]: matchIndex + 1,
+      },
+      matchIndex: {
+        ...state.matchIndex,
+        [nodeId]: matchIndex,
+      },
     });
   }
 
@@ -272,16 +279,34 @@ export class MessageHandlerActionsImpl<Event>
       throw new Error('Cannot send append entries - not in leader mode');
     }
     const lastLogIndex = this.log.getLastLogIndex();
-    const nextIndex = mapGetOrDefault(state.nextIndex, to, lastLogIndex);
+    const nextIndex = recordGetOrDefault(state.nextIndex, to, lastLogIndex + 1);
     const entryCount = Math.max(
       0,
-      Math.min(this.batchSize, lastLogIndex - nextIndex)
+      Math.min(this.batchSize, lastLogIndex - nextIndex + 1)
     );
     const entries: ReadonlyArray<Entry<Event>> =
       entryCount === 0
         ? []
-        : this.log.getEntriesRange(nextIndex, nextIndex + entryCount);
-    const msg = createAppendEntries(this.stateProvider(), this.log, entries);
+        : this.log.getEntriesRange(nextIndex, nextIndex + entryCount - 1);
+    this.actions.log(
+      `Sending append entries to ${to} (nextIndex: ${nextIndex}, entryCount: ${entryCount}, entries.length: ${entries.length})`
+    );
+    const prevLogIndex = Math.max(0, nextIndex - 1);
+    const prevLogTerm = this.log.getTerm(prevLogIndex);
+    if (prevLogTerm === null) {
+      throw new Error(
+        `Cannot send append entries - no previous log term at index ${
+          nextIndex - 1
+        }`
+      );
+    }
+    const msg = createAppendEntries(
+      this.stateProvider(),
+      this.log,
+      prevLogIndex,
+      prevLogTerm,
+      entries
+    );
     this.actions.sendMessage(to, msg);
   }
 
@@ -322,13 +347,15 @@ function createRequestVoteResponse(
 function createAppendEntries<Event>(
   state: NodeState,
   log: Log<unknown>,
+  prevLogIndex: number,
+  prevLogTerm: number,
   entries: ReadonlyArray<Entry<Event>>
 ): AppendEntries<Event> {
   return {
     type: 'AppendEntries',
     term: state.currentTerm,
-    prevLogIndex: log.getLastLogIndex(),
-    prevLogTerm: log.getLastLogTerm(),
+    prevLogIndex,
+    prevLogTerm,
     entries,
     leaderCommit: log.getCommitIndex(),
   };
