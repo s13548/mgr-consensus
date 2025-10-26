@@ -162,7 +162,7 @@ function appendNodeEventLog<MessagePayload>(
   const mutableSingleNodeEventLog = singleNodeEventLog
     ? [...singleNodeEventLog]
     : [];
-  mutableSingleNodeEventLog.push(event);
+  mutableSingleNodeEventLog.unshift(event);
   mutableNodesEventLog.set(nodeId, mutableSingleNodeEventLog);
   return mutableNodesEventLog;
 }

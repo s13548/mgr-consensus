@@ -1,0 +1,8 @@
+$margin: 1rem;
+
+:host {
+  display: flex;
+  width: calc(100vw - 2 * $margin);
+  height: calc(100vh - 2 * $margin);
+  margin: $margin;
+}
