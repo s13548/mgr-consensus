@@ -19,7 +19,7 @@ export function onAppendEntriesResponse<Event>(
     return;
   }
   if (payload.success) {
-    actions.incrementMatchAndNextIndex(from);
+    actions.incrementMatchAndNextIndex(from, payload.matchIndex);
     const commitIndex = findMatchIndexMedian(
       state,
       actions.getOtherNodeIds(),
@@ -31,7 +31,7 @@ export function onAppendEntriesResponse<Event>(
     }
   } else {
     actions.decrementNextIndex(from);
-    actions.sendAppendEntries(from, []);
+    actions.sendAppendEntries(from);
   }
 }
 
@@ -48,7 +48,6 @@ function findMatchIndexMedian(
   const matchIndexSorted = [lastLogIndex, ...matchIndexMap.values()].sort(
     (a, b) => a - b
   );
-  const matchIndexMedianIndex =
-    matchIndexSorted[Math.floor(matchIndexSorted.length / 2)];
+  const matchIndexMedianIndex = Math.floor(matchIndexSorted.length / 2);
   return matchIndexSorted[matchIndexMedianIndex];
 }

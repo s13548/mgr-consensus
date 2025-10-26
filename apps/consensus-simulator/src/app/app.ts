@@ -102,14 +102,14 @@ export class App {
           StateMachineState,
           StateMachineEvent
         >(
-          new RaftConsensusHandlerFactoryImpl<StateMachineEvent>(),
+          new RaftConsensusHandlerFactoryImpl<StateMachineEvent>(2),
           stateMachineConfig,
           5,
           {
             receiveMessage: (
               from: NodeId,
               payload: RaftMessagePayload<StateMachineEvent>
-            ) => this.asd(from, payload),
+            ) => this.handleClientMessage(from, payload),
           }
         ),
       (err) => this.onError(err)
@@ -120,7 +120,7 @@ export class App {
     this.nodesEventLog.set(new Map());
   }
 
-  private asd(
+  private handleClientMessage(
     from: NodeId,
     payload: RaftMessagePayload<StateMachineEvent>
   ): void {

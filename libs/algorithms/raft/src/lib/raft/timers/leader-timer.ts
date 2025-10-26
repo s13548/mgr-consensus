@@ -5,6 +5,6 @@ export function onLeaderTimer<Event>(
 ): void {
   messageHandlerActions
     .getOtherNodeIds()
-    .forEach((nodeId) => messageHandlerActions.sendAppendEntries(nodeId, []));
+    .forEach((nodeId) => messageHandlerActions.sendAppendEntries(nodeId));
   messageHandlerActions.setupNodeTimer();
 }

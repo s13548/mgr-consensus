@@ -1,9 +1,7 @@
-interface ActualLogEntry<Event> {
+interface LogEntry<Event> {
   readonly term: number;
   readonly event: Event;
 }
-
-type LogEntry<Event> = ActualLogEntry<Event> | null;
 
 export class Log<Event> {
   private readonly entries: LogEntry<Event>[] = [];
@@ -46,6 +44,24 @@ export class Log<Event> {
     }
   }
 
+  public getEntriesRange(fromIndex: number, toIndex: number): ReadonlyArray<LogEntry<Event>> {
+    throwIfValueInvalid(fromIndex, 'index');
+    throwIfValueInvalid(toIndex, 'index');
+    if (fromIndex <= this.beforeEntries.index) {
+      throw new Error(`From index ${fromIndex} is out of range`);
+    }
+    if (fromIndex > toIndex) {
+      throw new Error(`From index ${fromIndex} is greater than to index ${toIndex}`);
+    }
+    const lastLogIndex = this.getLastLogIndex();
+    if (toIndex > lastLogIndex) {
+      throw new Error(`To index ${toIndex} is greater than last log index ${lastLogIndex}`);
+    }
+    const fromEntryIdx = fromIndex - this.beforeEntries.index - 1;
+    const toEntryIdx = toIndex - this.beforeEntries.index - 1;
+    return this.entries.slice(fromEntryIdx, toEntryIdx + 1);
+  }
+
   public getCommitIndex(): number {
     return this.commitIndex;
   }
@@ -79,7 +95,34 @@ export class Log<Event> {
     } else if (newCommitIndex === oldCommitIndex) {
       return false;
     } else {
+      const lastLogIndex = this.getLastLogIndex();
+      if (newCommitIndex > lastLogIndex) {
+        throw new Error(
+          `Cannot commit - invalid commit index [newCommitIndex(${newCommitIndex}) > lastLogIndex(${lastLogIndex})]`
+        );
+      }
       this.commitIndex = newCommitIndex;
+      return true;
+    }
+  }
+
+  public markApplied(newAppliedIndex: number): boolean {
+    throwIfValueInvalid(newAppliedIndex, 'index');
+    const oldAppliedIndex = this.appliedIndex;
+    if (newAppliedIndex < oldAppliedIndex) {
+      throw new Error(
+        `Cannot mark applied - invalid applied index [newAppliedIndex(${newAppliedIndex}) < oldAppliedIndex(${oldAppliedIndex})]`
+      );
+    } else if (newAppliedIndex === oldAppliedIndex) {
+      return false;
+    } else {
+      const commitIndex = this.getCommitIndex();
+      if (newAppliedIndex > commitIndex) {
+        throw new Error(
+          `Cannot mark applied - invalid applied index [newAppliedIndex(${newAppliedIndex}) > commitIndex(${commitIndex})]`
+        );
+      }
+      this.appliedIndex = newAppliedIndex;
       return true;
     }
   }
@@ -95,6 +138,8 @@ function throwIfValueInvalid(value: number, valueName: 'index' | 'term'): void {
     throw new Error(`Value of "${valueName}" must be an integer, was ${value}`);
   }
   if (value < 0) {
-    throw new Error(`Value of "${valueName}" must be a non-negative number, was ${value}`);
+    throw new Error(
+      `Value of "${valueName}" must be a non-negative number, was ${value}`
+    );
   }
 }

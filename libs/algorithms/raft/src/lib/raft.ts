@@ -34,7 +34,8 @@ export class RaftConsensusHandler<Event>
   private applyTimer: Timer | null = null;
 
   constructor(
-    private readonly consensusHandlerActions: RaftConsensusHandlerActions<Event>
+    private readonly consensusHandlerActions: RaftConsensusHandlerActions<Event>,
+    batchSize: number
   ) {
     this.messageHandlerActions = new MessageHandlerActionsImpl<Event>(
       consensusHandlerActions,
@@ -42,7 +43,8 @@ export class RaftConsensusHandler<Event>
       () => this.nodeState,
       (newState: NodeState) => this.updateState(newState),
       () => this.setupNodeTimer(),
-      () => this.setupApplyTimer()
+      () => this.setupApplyTimer(),
+      batchSize
     );
     this.setupFollowerTimeoutTimer();
   }
@@ -83,6 +85,7 @@ export class RaftConsensusHandler<Event>
         return;
       case 'ClientRequest':
         if (isClientNodeId(from)) {
+          this.log.append(payload.event, this.nodeState.currentTerm);
           // todo
           const msg: ClientResponse = {
             type: 'ClientResponse',

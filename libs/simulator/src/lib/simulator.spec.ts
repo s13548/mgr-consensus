@@ -5,12 +5,19 @@ import {
   RaftConsensusHandlerFactoryImpl,
   RaftMessagePayload,
 } from '@consensus-simulator/raft';
+import { NodeId } from '@consensus-simulator/network';
+import { ClientRequest } from '@consensus-simulator/algorithm-api';
 
 describe('simulator', () => {
   it('should work', fakeAsync(() => {
     const simulator = createSimulator();
     tick(100000);
-    simulator.sendClientMessage();
+    const msg: ClientRequest<StateMachineEvent> = {
+      type: 'ClientRequest',
+      event: 'evt1',
+      requestId: '123',
+    };
+    simulator.sendClientMessage('node-1', msg);
   }));
 });
 
@@ -20,9 +27,24 @@ function createSimulator(): Simulator<
   StateMachineEvent
 > {
   return new Simulator(
-    new RaftConsensusHandlerFactoryImpl<StateMachineEvent>(),
+    new RaftConsensusHandlerFactoryImpl<StateMachineEvent>(2),
     stateMachineConfig,
-    5
+    5,
+    {
+      receiveMessage: (
+        from: NodeId,
+        payload: RaftMessagePayload<StateMachineEvent>
+      ) => handleClientMessage(from, payload),
+    }
+  );
+}
+
+function handleClientMessage(
+  from: NodeId,
+  payload: RaftMessagePayload<StateMachineEvent>
+): void {
+  console.log(
+    `Client received message from ${from}: ${JSON.stringify(payload)}`
   );
 }
 

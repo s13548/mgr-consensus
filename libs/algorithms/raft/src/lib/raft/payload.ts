@@ -27,10 +27,22 @@ export type LogEntry<Event> = {
   readonly event: Event;
 };
 
-export type AppendEntriesResponse = {
+export type AppendEntriesResponse = AppendEntriesResponseCommon &
+  (AppendEntriesResponseSuccess | AppendEntriesResponseFailure);
+
+type AppendEntriesResponseCommon = {
   readonly type: 'AppendEntriesResponse';
   readonly term: number;
   readonly success: boolean;
+};
+
+type AppendEntriesResponseSuccess = AppendEntriesResponseCommon & {
+  readonly success: true;
+  readonly matchIndex: number; // todo: not in original spec, decide if should be included
+};
+
+type AppendEntriesResponseFailure = {
+  readonly success: false;
 };
 
 export type InstallSnapshot = {

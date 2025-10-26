@@ -36,16 +36,16 @@ export interface MessageHandlerActions<Event> {
   readonly commit: (commitIndex: number) => void;
   readonly applyNext: () => boolean;
   readonly decrementNextIndex: (nodeId: SimulatorNodeId) => void;
-  readonly incrementMatchAndNextIndex: (nodeId: SimulatorNodeId) => void;
+  readonly incrementMatchAndNextIndex: (
+    nodeId: SimulatorNodeId,
+    matchIndex: number
+  ) => void;
   readonly sendRequestVote: (to: SimulatorNodeId) => void;
   readonly sendRequestVoteResponse: (
     to: SimulatorNodeId,
     voteGranted: boolean
   ) => void;
-  readonly sendAppendEntries: (
-    to: SimulatorNodeId,
-    entries: ReadonlyArray<Entry<Event>>
-  ) => void;
+  readonly sendAppendEntries: (to: SimulatorNodeId) => void;
   readonly sendAppendEntriesResponse: (
     to: SimulatorNodeId,
     success: boolean
@@ -66,7 +66,8 @@ export class MessageHandlerActionsImpl<Event>
     private readonly stateProvider: StateProvider,
     private readonly stateUpdater: StateUpdater,
     private readonly nodeTimerSetup: TimerSetup,
-    private readonly applyTimerSetup: TimerSetup
+    private readonly applyTimerSetup: TimerSetup,
+    private readonly batchSize: number
   ) {}
 
   getCurrentState(): NodeState {
@@ -195,7 +196,7 @@ export class MessageHandlerActionsImpl<Event>
     const commitIndex = this.log.getCommitIndex();
     const appliedIndex = this.log.getAppliedIndex();
     if (commitIndex > appliedIndex) {
-      const nextEventIdx = commitIndex + 1;
+      const nextEventIdx = appliedIndex + 1;
       const event = this.log.getEvent(nextEventIdx);
       if (event === null) {
         throw new Error(
@@ -203,6 +204,7 @@ export class MessageHandlerActionsImpl<Event>
         );
       }
       this.actions.applyEvent(event);
+      this.log.markApplied(nextEventIdx);
       return true;
     }
     return false;
@@ -226,53 +228,69 @@ export class MessageHandlerActionsImpl<Event>
     });
   }
 
-  incrementMatchAndNextIndex(nodeId: SimulatorNodeId): void {
+  incrementMatchAndNextIndex(
+    nodeId: SimulatorNodeId,
+    matchIndex: number
+  ): void {
     const state = this.stateProvider();
-    const lastLogIndex = this.log.getLastLogIndex();
     if (state.mode !== 'leader') {
       throw new Error(
         'Cannot increment match and next index - not in leader mode'
       );
     }
-    const nextIndex = new Map(state.nextIndex);
-    const matchIndex = new Map(state.matchIndex);
-    const oldNextIndexValue = mapGetOrDefault(nextIndex, nodeId, lastLogIndex);
-    const oldMatchIndexValue = mapGetOrDefault(matchIndex, nodeId, 0);
-    const newMatchIndexValue = Math.max(
-      oldMatchIndexValue + 1,
-      oldNextIndexValue
-    );
-    const newNextIndexValue = newMatchIndexValue + 1;
-    nextIndex.set(nodeId, newNextIndexValue);
-    matchIndex.set(nodeId, newMatchIndexValue);
+    const lastLogIndex = this.log.getLastLogIndex();
+    if (matchIndex > lastLogIndex) {
+      throw new Error(
+        `Cannot increment match and next index - invalid match index [matchIndex(${matchIndex}) > lastLogIndex(${lastLogIndex})]`
+      );
+    }
+    const nextIndexMap = new Map(state.nextIndex);
+    const matchIndexMap = new Map(state.matchIndex);
+    nextIndexMap.set(nodeId, matchIndex + 1);
+    matchIndexMap.set(nodeId, matchIndex);
     this.stateUpdater({
       currentTerm: state.currentTerm,
       mode: 'leader',
-      nextIndex,
-      matchIndex,
+      nextIndex: nextIndexMap,
+      matchIndex: matchIndexMap,
     });
   }
 
   sendRequestVote(to: SimulatorNodeId): void {
-    const msg = createRequestVote(this.stateProvider, this.log);
+    const msg = createRequestVote(this.stateProvider(), this.log);
     this.actions.sendMessage(to, msg);
   }
 
   sendRequestVoteResponse(to: SimulatorNodeId, voteGranted: boolean): void {
-    const msg = createRequestVoteResponse(this.stateProvider, voteGranted);
+    const msg = createRequestVoteResponse(this.stateProvider(), voteGranted);
     this.actions.sendMessage(to, msg);
   }
 
-  sendAppendEntries(
-    to: SimulatorNodeId,
-    entries: ReadonlyArray<Entry<Event>>
-  ): void {
-    const msg = createAppendEntries(this.stateProvider, this.log, entries);
+  sendAppendEntries(to: SimulatorNodeId): void {
+    const state = this.stateProvider();
+    if (state.mode !== 'leader') {
+      throw new Error('Cannot send append entries - not in leader mode');
+    }
+    const lastLogIndex = this.log.getLastLogIndex();
+    const nextIndex = mapGetOrDefault(state.nextIndex, to, lastLogIndex);
+    const entryCount = Math.max(
+      0,
+      Math.min(this.batchSize, lastLogIndex - nextIndex)
+    );
+    const entries: ReadonlyArray<Entry<Event>> =
+      entryCount === 0
+        ? []
+        : this.log.getEntriesRange(nextIndex, nextIndex + entryCount);
+    const msg = createAppendEntries(this.stateProvider(), this.log, entries);
     this.actions.sendMessage(to, msg);
   }
 
   sendAppendEntriesResponse(to: SimulatorNodeId, success: boolean): void {
-    const msg = createAppendEntriesResponse(this.stateProvider, success);
+    const msg = createAppendEntriesResponse(
+      this.stateProvider(),
+      this.log,
+      success
+    );
     this.actions.sendMessage(to, msg);
   }
 }
@@ -281,35 +299,31 @@ type StateProvider = () => NodeState;
 type StateUpdater = (state: NodeState) => void;
 type TimerSetup = () => void;
 
-function createRequestVote(
-  stateProvider: StateProvider,
-  log: Log<unknown>
-): RequestVote {
+function createRequestVote(state: NodeState, log: Log<unknown>): RequestVote {
   return {
     type: 'RequestVote',
-    term: stateProvider().currentTerm,
+    term: state.currentTerm,
     lastLogIndex: log.getLastLogIndex(),
     lastLogTerm: log.getLastLogTerm(),
   };
 }
 
 function createRequestVoteResponse(
-  stateProvider: StateProvider,
+  state: NodeState,
   voteGranted: boolean
 ): RequestVoteResponse {
   return {
     type: 'RequestVoteResponse',
-    term: stateProvider().currentTerm,
+    term: state.currentTerm,
     voteGranted,
   };
 }
 
 function createAppendEntries<Event>(
-  stateProvider: StateProvider,
+  state: NodeState,
   log: Log<unknown>,
   entries: ReadonlyArray<Entry<Event>>
 ): AppendEntries<Event> {
-  const state = stateProvider();
   return {
     type: 'AppendEntries',
     term: state.currentTerm,
@@ -321,12 +335,22 @@ function createAppendEntries<Event>(
 }
 
 function createAppendEntriesResponse(
-  stateProvider: StateProvider,
+  state: NodeState,
+  log: Log<unknown>,
   success: boolean
 ): AppendEntriesResponse {
-  return {
-    type: 'AppendEntriesResponse',
-    term: stateProvider().currentTerm,
-    success,
-  };
+  if (success) {
+    return {
+      type: 'AppendEntriesResponse',
+      term: state.currentTerm,
+      success: true,
+      matchIndex: log.getLastLogIndex(),
+    };
+  } else {
+    return {
+      type: 'AppendEntriesResponse',
+      term: state.currentTerm,
+      success: false,
+    };
+  }
 }

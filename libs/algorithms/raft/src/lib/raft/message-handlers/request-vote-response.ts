@@ -27,7 +27,7 @@ export function onRequestVoteResponse<Event>(
     messageHandlerActions.becomeLeader();
     messageHandlerActions
       .getOtherNodeIds()
-      .forEach((nodeId) => messageHandlerActions.sendAppendEntries(nodeId, []));
+      .forEach((nodeId) => messageHandlerActions.sendAppendEntries(nodeId));
     messageHandlerActions.setupNodeTimer();
   }
 }

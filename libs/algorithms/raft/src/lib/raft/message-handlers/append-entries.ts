@@ -26,15 +26,13 @@ export function onAppendEntries<Event>(
     payload.entries,
     (index: number) => messageHandlerActions.getTermAtLogIndex(index)
   );
-  if (conflictingIndex != null) {
-    while (messageHandlerActions.getLastLogIndex() >= conflictingIndex) {
-      messageHandlerActions.deleteLastEntry();
-    }
+  while (messageHandlerActions.getLastLogIndex() >= conflictingIndex) {
+    messageHandlerActions.deleteLastEntry();
   }
-  const appendStartIndex = conflictingIndex === null ? 0 : conflictingIndex;
   appendEntries(
+    payload.prevLogIndex,
     payload.entries,
-    appendStartIndex,
+    conflictingIndex,
     (event: Event, term: number) =>
       messageHandlerActions.appendEntry(event, term)
   );
@@ -65,25 +63,29 @@ function findConflictingIndex<Event>(
   prevLogIndex: number,
   entries: ReadonlyArray<LogEntry<Event>>,
   localTermGetter: (index: number) => number | null
-): number | null {
+): number {
   for (let i = 0; i < entries.length; i++) {
     const index = prevLogIndex + i + 1;
     const entry = entries[i];
     const localTerm = localTermGetter(index);
-    if (localTerm !== null && localTerm != entry.term) {
+    if (localTerm === null || localTerm != entry.term) {
       return index;
     }
   }
-  return null;
+  return prevLogIndex + entries.length + 1;
 }
 
 function appendEntries<Event>(
+  prevLogIndex: number,
   entries: ReadonlyArray<LogEntry<Event>>,
   appendStartIndex: number,
   appender: (event: Event, term: number) => void
 ): void {
-  for (let i = appendStartIndex; i < entries.length; i++) {
-    const entry = entries[i];
-    appender(entry.event, entry.term);
+  for (let i = 0; i < entries.length; i++) {
+    const index = prevLogIndex + i + 1;
+    if (index >= appendStartIndex) {
+      const entry = entries[i];
+      appender(entry.event, entry.term);
+    }
   }
 }

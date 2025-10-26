@@ -9,9 +9,11 @@ import { RaftConsensusHandler } from './raft';
 export class RaftConsensusHandlerFactoryImpl<Event>
   implements ConsensusHandlerFactory<RaftMessagePayload<Event>, Event>
 {
+  constructor(private readonly batchSize: number) {}
+
   public create(
     actions: ConsensusHandlerActions<RaftMessagePayload<Event>, Event>
   ): ConsensusHandler<RaftMessagePayload<Event>> {
-    return new RaftConsensusHandler<Event>(actions);
+    return new RaftConsensusHandler<Event>(actions, this.batchSize);
   }
 }
