@@ -15,7 +15,7 @@ export function mapGetOrDefault<K, V>(
 }
 
 export function recordGetOrDefault<K extends PropertyKey, V>(
-  record: Readonly<Record<K, V>>,
+  record: Readonly<Partial<Record<K, V>>>,
   key: K,
   defaultValue: V
 ): V {

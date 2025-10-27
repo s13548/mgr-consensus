@@ -7,11 +7,7 @@ import {
   signal,
 } from '@angular/core';
 import { RouterModule } from '@angular/router';
-import {
-  Simulator,
-  SimulatorEvent,
-  StateMachineConfig,
-} from '@consensus-simulator/simulator';
+import { Simulator, StateMachineConfig } from '@consensus-simulator/simulator';
 import { createRaft, RaftMessagePayload } from '@consensus-simulator/raft';
 import { toObservable } from '@angular/core/rxjs-interop';
 import { mergeMap, of } from 'rxjs';
@@ -26,9 +22,19 @@ import { doWithErrorHandling } from '@consensus-simulator/qol';
 import { ClientRequest } from '@consensus-simulator/algorithm-api';
 import { EventViewer } from './event-viewer/event-viewer';
 import { StateMachineViewer } from './state-machine-viewer/state-machine-viewer';
-import { SimulatorStateService } from './simulator-state.service';
+import {
+  NodeStateMachineState,
+  SimulatorStateService,
+  SingleNodeEventLog,
+} from './simulator-state.service';
 
-const TTT = new InjectionToken<SimulatorStateService<RaftMessagePayload<StateMachineEvent>, StateMachineState, StateMachineEvent>>('TTT');
+const SIMULATION_STATE_SERVICE = new InjectionToken<
+  SimulatorStateService<
+    RaftMessagePayload<StateMachineEvent>,
+    StateMachineState,
+    StateMachineEvent
+  >
+>('SIMULATION_STATE_SERVICE');
 
 @Component({
   imports: [RouterModule, NgStyle, EventViewer, StateMachineViewer],
@@ -36,18 +42,21 @@ const TTT = new InjectionToken<SimulatorStateService<RaftMessagePayload<StateMac
   templateUrl: './app.html',
   styleUrl: './app.scss',
   standalone: true,
+  providers: [
+    {
+      provide: SIMULATION_STATE_SERVICE,
+      useValue: new SimulatorStateService(),
+    },
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class App {
-  protected readonly nodesEventLog = signal<
-    NodesEventLog<RaftMessagePayload<StateMachineEvent>, StateMachineState>
-  >(new Map());
-  protected readonly nodesStateMachineState = signal<
-    ReadonlyMap<NodeId, NodeStateMachineState>
-  >(new Map());
-  protected readonly lastTick = signal<number | null>(null);
+  private readonly simulatorStateService = inject(SIMULATION_STATE_SERVICE);
   protected readonly selectedNodeId = signal<NodeId | null>(null);
   protected readonly errors = signal<ReadonlyArray<Error>>([]);
+  protected readonly nodeIds = computed<ReadonlyArray<NodeId>>(() =>
+    this.simulatorStateService.getNodeIds()
+  );
   protected readonly selectedNodeEventLog = computed<
     SingleNodeEventLog<unknown, StateMachineState, StateMachineEvent>
   >(() => {
@@ -55,23 +64,24 @@ export class App {
     if (!selectedNodeId) {
       return [];
     }
-    const nodesEventLog = this.nodesEventLog();
-    const selectedNodeEventLog = nodesEventLog.get(selectedNodeId);
-    return selectedNodeEventLog ? [...selectedNodeEventLog] : [];
+    return this.simulatorStateService.getNodeEventLog(selectedNodeId);
   });
   protected readonly selectedNodeStateMachineState =
-    computed<NodeStateMachineState | null>(() => {
+    computed<NodeStateMachineState<
+      StateMachineState,
+      StateMachineEvent
+    > | null>(() => {
       const selectedNodeId = this.selectedNodeId();
       if (!selectedNodeId) {
         return null;
       }
-      const nodesStateMachineState = this.nodesStateMachineState();
-      const selectedNodeStateMachineState =
-        nodesStateMachineState.get(selectedNodeId);
-      return selectedNodeStateMachineState
-        ? selectedNodeStateMachineState
-        : null;
+      return this.simulatorStateService.getNodeStateMachineState(
+        selectedNodeId
+      );
     });
+  protected readonly lastTick = computed<number | null>(() =>
+    this.simulatorStateService.getLastTick()
+  );
 
   protected readonly keepRunning = signal(false);
 
@@ -86,38 +96,7 @@ export class App {
   constructor() {
     toObservable(this.simulator)
       .pipe(mergeMap((simulator) => (simulator ? simulator.getEvents() : of())))
-      .subscribe((event) => {
-        this.nodesEventLog.update((nodesEventLog) => {
-          switch (event.type) {
-            case 'message-received':
-              return appendNodeEventLog(nodesEventLog, event.to, event);
-            case 'message-sent':
-              return appendNodeEventLog(nodesEventLog, event.from, event);
-            case 'node-log':
-            case 'state-machine-transition':
-              return appendNodeEventLog(nodesEventLog, event.nodeId, event);
-            case 'node-created':
-              return appendNodeEventLog(nodesEventLog, event.nodeId, event);
-            case 'tick':
-              return nodesEventLog;
-          }
-        });
-        if (event.type === 'state-machine-transition') {
-          this.nodesStateMachineState.update((nodesStateMachineState) => {
-            const newNodesStateMachineState = new Map(nodesStateMachineState);
-            const stateMachineState: NodeStateMachineState = {
-              oldState: event.oldState,
-              newState: event.newState,
-              availableTransitions: event.availableTransitions,
-            };
-            newNodesStateMachineState.set(event.nodeId, stateMachineState);
-            return newNodesStateMachineState;
-          });
-        }
-        if (event.type === 'tick') {
-          this.lastTick.set(event.timestamp);
-        }
-      });
+      .subscribe((event) => this.simulatorStateService.onEvent(event));
   }
 
   protected runUntilEvent(): void {
@@ -199,7 +178,7 @@ export class App {
     this.errors.set([]);
     this.simulator.set(simulator);
     this.selectedNodeId.set(null);
-    this.nodesEventLog.set(new Map());
+    this.simulatorStateService.clear();
   }
 
   private handleClientMessage(
@@ -220,39 +199,6 @@ export class App {
   protected readonly isSimulatorNodeId = isSimulatorNodeId;
   protected readonly stateMachineConfig = stateMachineConfig;
 }
-
-type SingleNodeEventLog<MessagePayload, StateMachineState, StateMachineEvent> =
-  ReadonlyArray<
-    SimulatorEvent<MessagePayload, StateMachineState, StateMachineEvent>
-  >;
-type NodesEventLog<MessagePayload, StateMachineState> = ReadonlyMap<
-  NodeId,
-  SingleNodeEventLog<MessagePayload, StateMachineState, StateMachineEvent>
->;
-
-function appendNodeEventLog<MessagePayload>(
-  nodesEventLog: NodesEventLog<MessagePayload, StateMachineState>,
-  nodeId: NodeId,
-  event: SimulatorEvent<MessagePayload, StateMachineState, StateMachineEvent>
-): NodesEventLog<MessagePayload, StateMachineState> {
-  const mutableNodesEventLog = new Map<
-    NodeId,
-    SingleNodeEventLog<MessagePayload, StateMachineState, StateMachineEvent>
-  >(nodesEventLog);
-  const singleNodeEventLog = nodesEventLog.get(nodeId);
-  const mutableSingleNodeEventLog = singleNodeEventLog
-    ? [...singleNodeEventLog]
-    : [];
-  mutableSingleNodeEventLog.unshift(event);
-  mutableNodesEventLog.set(nodeId, mutableSingleNodeEventLog);
-  return mutableNodesEventLog;
-}
-
-type NodeStateMachineState = {
-  readonly oldState: StateMachineState;
-  readonly newState: StateMachineState;
-  readonly availableTransitions: ReadonlyArray<StateMachineEvent>;
-};
 
 type StateMachineEvent = 'evt1' | 'evt2';
 type StateMachineState = 'state1' | 'state2';

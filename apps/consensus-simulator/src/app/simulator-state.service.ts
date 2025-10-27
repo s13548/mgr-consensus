@@ -4,7 +4,10 @@ import {
   SimulatorEvent,
 } from '@consensus-simulator/simulator';
 import { NodeId } from '@consensus-simulator/network';
-import { ImmutablePartialRecord } from '@consensus-simulator/qol';
+import {
+  getRecordKeys,
+  ImmutablePartialRecord,
+} from '@consensus-simulator/qol';
 
 @Injectable()
 export class SimulatorStateService<
@@ -19,6 +22,37 @@ export class SimulatorStateService<
     NodesStateMachineState<StateMachineState, StateMachineEvent>
   >({});
   private readonly lastTick = signal<number | null>(null);
+
+  public getNodeIds(): ReadonlyArray<NodeId> {
+    return Array.from(
+      new Set<NodeId>([
+        ...getRecordKeys(this.nodesEventLog()),
+        ...getRecordKeys(this.nodesStateMachineState()),
+      ])
+    ).sort((a, b) => a.localeCompare(b));
+  }
+
+  public getNodeEventLog(
+    nodeId: NodeId
+  ): SingleNodeEventLog<MessagePayload, StateMachineState, StateMachineEvent> {
+    return this.nodesEventLog()[nodeId] ?? [];
+  }
+
+  public getNodeStateMachineState(
+    nodeId: NodeId
+  ): NodeStateMachineState<StateMachineState, StateMachineEvent> | null {
+    return this.nodesStateMachineState()[nodeId] ?? null;
+  }
+
+  public getLastTick(): number | null {
+    return this.lastTick();
+  }
+
+  public clear(): void {
+    this.nodesEventLog.set({});
+    this.nodesStateMachineState.set({});
+    this.lastTick.set(null);
+  }
 
   public onEvent(
     event: SimulatorEvent<MessagePayload, StateMachineState, StateMachineEvent>
@@ -85,22 +119,25 @@ export class SimulatorStateService<
   }
 }
 
-export type NodeStateMachineState<StateMachineState, StateMachineEvent> = {
+export interface NodeStateMachineState<StateMachineState, StateMachineEvent> {
   readonly oldState: StateMachineState;
   readonly newState: StateMachineState;
   readonly availableTransitions: ReadonlyArray<StateMachineEvent>;
-};
+}
 
-export type NodesStateMachineState<StateMachineState, StateMachineEvent> =
+type NodesStateMachineState<StateMachineState, StateMachineEvent> =
   ImmutablePartialRecord<
     NodeId,
     NodeStateMachineState<StateMachineState, StateMachineEvent>
   >;
 
-type SingleNodeEventLog<MessagePayload, StateMachineState, StateMachineEvent> =
-  ReadonlyArray<
-    SimulatorEvent<MessagePayload, StateMachineState, StateMachineEvent>
-  >;
+export type SingleNodeEventLog<
+  MessagePayload,
+  StateMachineState,
+  StateMachineEvent
+> = ReadonlyArray<
+  SimulatorEvent<MessagePayload, StateMachineState, StateMachineEvent>
+>;
 
 type NodesEventLog<MessagePayload, StateMachineState, StateMachineEvent> =
   ImmutablePartialRecord<

@@ -17,10 +17,9 @@
     <div>
       <h2>Nodes</h2>
       <ul style="white-space: nowrap;">
-        @let nodesEventLogValue = nodesEventLog();
+        @let nodeIdsValue = nodeIds();
         @let selectedNodeIdValue = selectedNodeId();
-        @for (entry of nodesEventLogValue; track entry[0]) {
-          @let nodeId = entry[0];
+        @for (nodeId of nodeIdsValue; track nodeId) {
           <li [ngStyle]="{'background': nodeId === selectedNodeIdValue ? 'red' : '' }">
             {{ nodeId }}
             @if (nodeId !== selectedNodeIdValue) {

@@ -11,12 +11,10 @@ import {
 } from '@consensus-simulator/algorithm-api';
 import { Clock } from '@consensus-simulator/clock';
 
-import {
-  ConsensusHandlerActionsImpl,
-  ConsensusHandlerEvent,
-} from './consensus-handler-actions';
+import { ConsensusHandlerActionsImpl } from './consensus-handler-actions';
 import { StateMachineConfig } from './state-machine-config';
 import { Observable } from 'rxjs';
+import { ConsensusHandlerEvent } from './events';
 
 export class SimulatorNode<
   MessagePayload,
@@ -62,4 +60,7 @@ export class SimulatorNode<
   }
 }
 
-export type SimulatorNodeEvent<State, Event> = ConsensusHandlerEvent<State, Event>;
+export type SimulatorNodeEvent<State, Event> = ConsensusHandlerEvent<
+  State,
+  Event
+>;
