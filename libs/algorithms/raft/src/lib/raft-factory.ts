@@ -6,7 +6,13 @@ import {
 import { RaftMessagePayload } from './raft/payload';
 import { RaftConsensusHandler } from './raft';
 
-export class RaftConsensusHandlerFactoryImpl<Event>
+export function createRaft<Event>(
+  batchSize: number
+): ConsensusHandlerFactory<RaftMessagePayload<Event>, Event> {
+  return new RaftConsensusHandlerFactoryImpl<Event>(batchSize);
+}
+
+class RaftConsensusHandlerFactoryImpl<Event>
   implements ConsensusHandlerFactory<RaftMessagePayload<Event>, Event>
 {
   constructor(private readonly batchSize: number) {}

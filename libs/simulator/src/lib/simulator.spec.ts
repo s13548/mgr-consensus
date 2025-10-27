@@ -1,10 +1,7 @@
 import { Simulator } from './simulator';
 import { fakeAsync, tick } from '@angular/core/testing';
 import { StateMachineConfig } from './state-machine-config';
-import {
-  RaftConsensusHandlerFactoryImpl,
-  RaftMessagePayload,
-} from '@consensus-simulator/raft';
+import { createRaft, RaftMessagePayload } from '@consensus-simulator/raft';
 import { NodeId } from '@consensus-simulator/network';
 import { ClientRequest } from '@consensus-simulator/algorithm-api';
 
@@ -27,7 +24,7 @@ function createSimulator(): Simulator<
   StateMachineEvent
 > {
   return new Simulator(
-    new RaftConsensusHandlerFactoryImpl<StateMachineEvent>(2),
+    createRaft<StateMachineEvent>(2),
     stateMachineConfig,
     5,
     {

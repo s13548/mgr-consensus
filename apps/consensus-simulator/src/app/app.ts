@@ -1,27 +1,37 @@
-import { ChangeDetectionStrategy, Component, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  inject,
+  InjectionToken,
+  signal,
+} from '@angular/core';
 import { RouterModule } from '@angular/router';
 import {
   Simulator,
   SimulatorEvent,
   StateMachineConfig,
 } from '@consensus-simulator/simulator';
-import {
-  RaftConsensusHandlerFactoryImpl,
-  RaftMessagePayload,
-} from '@consensus-simulator/raft';
+import { createRaft, RaftMessagePayload } from '@consensus-simulator/raft';
 import { toObservable } from '@angular/core/rxjs-interop';
 import { mergeMap, of } from 'rxjs';
 import {
   isSimulatorNodeId,
+  NetworkNode,
   NodeId,
   SimulatorNodeId,
 } from '@consensus-simulator/network';
 import { NgStyle } from '@angular/common';
 import { doWithErrorHandling } from '@consensus-simulator/qol';
 import { ClientRequest } from '@consensus-simulator/algorithm-api';
+import { EventViewer } from './event-viewer/event-viewer';
+import { StateMachineViewer } from './state-machine-viewer/state-machine-viewer';
+import { SimulatorStateService } from './simulator-state.service';
+
+const TTT = new InjectionToken<SimulatorStateService<RaftMessagePayload<StateMachineEvent>, StateMachineState, StateMachineEvent>>('TTT');
 
 @Component({
-  imports: [RouterModule, NgStyle],
+  imports: [RouterModule, NgStyle, EventViewer, StateMachineViewer],
   selector: 'app-root',
   templateUrl: './app.html',
   styleUrl: './app.scss',
@@ -30,15 +40,48 @@ import { ClientRequest } from '@consensus-simulator/algorithm-api';
 })
 export class App {
   protected readonly nodesEventLog = signal<
-    NodesEventLog<RaftMessagePayload<StateMachineEvent>>
+    NodesEventLog<RaftMessagePayload<StateMachineEvent>, StateMachineState>
   >(new Map());
+  protected readonly nodesStateMachineState = signal<
+    ReadonlyMap<NodeId, NodeStateMachineState>
+  >(new Map());
+  protected readonly lastTick = signal<number | null>(null);
   protected readonly selectedNodeId = signal<NodeId | null>(null);
   protected readonly errors = signal<ReadonlyArray<Error>>([]);
+  protected readonly selectedNodeEventLog = computed<
+    SingleNodeEventLog<unknown, StateMachineState, StateMachineEvent>
+  >(() => {
+    const selectedNodeId = this.selectedNodeId();
+    if (!selectedNodeId) {
+      return [];
+    }
+    const nodesEventLog = this.nodesEventLog();
+    const selectedNodeEventLog = nodesEventLog.get(selectedNodeId);
+    return selectedNodeEventLog ? [...selectedNodeEventLog] : [];
+  });
+  protected readonly selectedNodeStateMachineState =
+    computed<NodeStateMachineState | null>(() => {
+      const selectedNodeId = this.selectedNodeId();
+      if (!selectedNodeId) {
+        return null;
+      }
+      const nodesStateMachineState = this.nodesStateMachineState();
+      const selectedNodeStateMachineState =
+        nodesStateMachineState.get(selectedNodeId);
+      return selectedNodeStateMachineState
+        ? selectedNodeStateMachineState
+        : null;
+    });
+
+  protected readonly keepRunning = signal(false);
+
   private readonly simulator = signal<Simulator<
     RaftMessagePayload<StateMachineEvent>,
     StateMachineState,
     StateMachineEvent
   > | null>(null);
+
+  private clientRequestNo = 0;
 
   constructor() {
     toObservable(this.simulator)
@@ -51,11 +94,29 @@ export class App {
             case 'message-sent':
               return appendNodeEventLog(nodesEventLog, event.from, event);
             case 'node-log':
+            case 'state-machine-transition':
               return appendNodeEventLog(nodesEventLog, event.nodeId, event);
             case 'node-created':
               return appendNodeEventLog(nodesEventLog, event.nodeId, event);
+            case 'tick':
+              return nodesEventLog;
           }
         });
+        if (event.type === 'state-machine-transition') {
+          this.nodesStateMachineState.update((nodesStateMachineState) => {
+            const newNodesStateMachineState = new Map(nodesStateMachineState);
+            const stateMachineState: NodeStateMachineState = {
+              oldState: event.oldState,
+              newState: event.newState,
+              availableTransitions: event.availableTransitions,
+            };
+            newNodesStateMachineState.set(event.nodeId, stateMachineState);
+            return newNodesStateMachineState;
+          });
+        }
+        if (event.type === 'tick') {
+          this.lastTick.set(event.timestamp);
+        }
       });
   }
 
@@ -75,14 +136,35 @@ export class App {
     );
   }
 
-  protected sendClientRequest(nodeId: SimulatorNodeId): void {
+  protected startRunningConstantly(): void {
+    this.keepRunning.set(true);
+    this.runConstantly();
+  }
+
+  protected stopRunningConstantly(): void {
+    this.keepRunning.set(false);
+  }
+
+  private runConstantly(): void {
+    window.setTimeout(() => {
+      this.runTicks(1);
+      if (this.keepRunning()) {
+        this.runConstantly();
+      }
+    }, 10);
+  }
+
+  protected sendClientRequest(
+    nodeId: SimulatorNodeId,
+    stateMachineEvent: StateMachineEvent
+  ): void {
     const simulator = this.simulator();
     doWithErrorHandling(
       () => {
         const msg: ClientRequest<StateMachineEvent> = {
           type: 'ClientRequest',
-          event: 'evt1',
-          requestId: '123',
+          event: stateMachineEvent,
+          requestId: `req-${++this.clientRequestNo}`,
         };
         simulator?.sendClientMessage(nodeId, msg);
       },
@@ -96,22 +178,22 @@ export class App {
 
   protected createSimulator(): void {
     const simulator = doWithErrorHandling(
-      () =>
-        new Simulator<
+      () => {
+        const raft = createRaft<StateMachineEvent>(2);
+        const clientHandler: NetworkNode<
+          RaftMessagePayload<StateMachineEvent>
+        > = {
+          receiveMessage: (
+            from: NodeId,
+            payload: RaftMessagePayload<StateMachineEvent>
+          ) => this.handleClientMessage(from, payload),
+        };
+        return new Simulator<
           RaftMessagePayload<StateMachineEvent>,
           StateMachineState,
           StateMachineEvent
-        >(
-          new RaftConsensusHandlerFactoryImpl<StateMachineEvent>(2),
-          stateMachineConfig,
-          5,
-          {
-            receiveMessage: (
-              from: NodeId,
-              payload: RaftMessagePayload<StateMachineEvent>
-            ) => this.handleClientMessage(from, payload),
-          }
-        ),
+        >(raft, stateMachineConfig, 5, clientHandler);
+      },
       (err) => this.onError(err)
     );
     this.errors.set([]);
@@ -136,27 +218,26 @@ export class App {
 
   protected readonly JSON = JSON;
   protected readonly isSimulatorNodeId = isSimulatorNodeId;
-  protected trackByIdentity<T>(index: number, item: T): T {
-    return item;
-  }
+  protected readonly stateMachineConfig = stateMachineConfig;
 }
 
-type SingleNodeEventLog<MessagePayload> = ReadonlyArray<
-  SimulatorEvent<MessagePayload>
->;
-type NodesEventLog<MessagePayload> = ReadonlyMap<
+type SingleNodeEventLog<MessagePayload, StateMachineState, StateMachineEvent> =
+  ReadonlyArray<
+    SimulatorEvent<MessagePayload, StateMachineState, StateMachineEvent>
+  >;
+type NodesEventLog<MessagePayload, StateMachineState> = ReadonlyMap<
   NodeId,
-  SingleNodeEventLog<MessagePayload>
+  SingleNodeEventLog<MessagePayload, StateMachineState, StateMachineEvent>
 >;
 
 function appendNodeEventLog<MessagePayload>(
-  nodesEventLog: NodesEventLog<MessagePayload>,
+  nodesEventLog: NodesEventLog<MessagePayload, StateMachineState>,
   nodeId: NodeId,
-  event: SimulatorEvent<MessagePayload>
-): NodesEventLog<MessagePayload> {
+  event: SimulatorEvent<MessagePayload, StateMachineState, StateMachineEvent>
+): NodesEventLog<MessagePayload, StateMachineState> {
   const mutableNodesEventLog = new Map<
     NodeId,
-    SingleNodeEventLog<MessagePayload>
+    SingleNodeEventLog<MessagePayload, StateMachineState, StateMachineEvent>
   >(nodesEventLog);
   const singleNodeEventLog = nodesEventLog.get(nodeId);
   const mutableSingleNodeEventLog = singleNodeEventLog
@@ -166,6 +247,12 @@ function appendNodeEventLog<MessagePayload>(
   mutableNodesEventLog.set(nodeId, mutableSingleNodeEventLog);
   return mutableNodesEventLog;
 }
+
+type NodeStateMachineState = {
+  readonly oldState: StateMachineState;
+  readonly newState: StateMachineState;
+  readonly availableTransitions: ReadonlyArray<StateMachineEvent>;
+};
 
 type StateMachineEvent = 'evt1' | 'evt2';
 type StateMachineState = 'state1' | 'state2';

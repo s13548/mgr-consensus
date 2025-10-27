@@ -1,5 +1,5 @@
 import { SimulatorNodeId } from '@consensus-simulator/network';
-import { Log } from './log';
+import { Log, LogEntry } from './log';
 import { NodeState } from './state';
 import {
   AppendEntries,
@@ -52,14 +52,27 @@ export interface MessageHandlerActions<Event> {
   ) => void;
 }
 
-export interface Entry<Event> {
-  readonly term: number;
-  readonly event: Event;
+export function createMessageHandlerActions<Event>(
+  actions: RaftConsensusHandlerActions<Event>,
+  log: Log<Event>,
+  stateProvider: StateProvider,
+  stateUpdater: StateUpdater,
+  nodeTimerSetup: TimerSetup,
+  applyTimerSetup: TimerSetup,
+  batchSize: number
+): MessageHandlerActions<Event> {
+  return new MessageHandlerActionsImpl<Event>(
+    actions,
+    log,
+    stateProvider,
+    stateUpdater,
+    nodeTimerSetup,
+    applyTimerSetup,
+    batchSize
+  );
 }
 
-export class MessageHandlerActionsImpl<Event>
-  implements MessageHandlerActions<Event>
-{
+class MessageHandlerActionsImpl<Event> implements MessageHandlerActions<Event> {
   constructor(
     private readonly actions: RaftConsensusHandlerActions<Event>,
     private readonly log: Log<Event>,
@@ -284,13 +297,10 @@ export class MessageHandlerActionsImpl<Event>
       0,
       Math.min(this.batchSize, lastLogIndex - nextIndex + 1)
     );
-    const entries: ReadonlyArray<Entry<Event>> =
+    const entries: ReadonlyArray<LogEntry<Event>> =
       entryCount === 0
         ? []
         : this.log.getEntriesRange(nextIndex, nextIndex + entryCount - 1);
-    this.actions.log(
-      `Sending append entries to ${to} (nextIndex: ${nextIndex}, entryCount: ${entryCount}, entries.length: ${entries.length})`
-    );
     const prevLogIndex = Math.max(0, nextIndex - 1);
     const prevLogTerm = this.log.getTerm(prevLogIndex);
     if (prevLogTerm === null) {
@@ -349,7 +359,7 @@ function createAppendEntries<Event>(
   log: Log<unknown>,
   prevLogIndex: number,
   prevLogTerm: number,
-  entries: ReadonlyArray<Entry<Event>>
+  entries: ReadonlyArray<LogEntry<Event>>
 ): AppendEntries<Event> {
   return {
     type: 'AppendEntries',

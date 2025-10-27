@@ -5,7 +5,7 @@ import {
   NetworkNode,
   SimulatorNodeId,
 } from '@consensus-simulator/network';
-import { Clock, TicksToRun } from '@consensus-simulator/clock';
+import { Clock, TickEvent, TicksToRun } from '@consensus-simulator/clock';
 import { createArray } from '@consensus-simulator/qol';
 import { StateMachineConfig } from './state-machine-config';
 import { NetworkNodeFactoryImpl } from './network-node-factory';
@@ -67,12 +67,21 @@ export class Simulator<
   }
 
   public getEvents(): Observable<
-    SimulatorEvent<SimulatorMessagePayload<MessagePayload, StateMachineEvent>>
+    SimulatorEvent<
+      SimulatorMessagePayload<MessagePayload, StateMachineEvent>,
+      StateMachineState,
+      StateMachineEvent
+    >
   > {
     const observables: Observable<
-      SimulatorEvent<SimulatorMessagePayload<MessagePayload, StateMachineEvent>>
+      SimulatorEvent<
+        SimulatorMessagePayload<MessagePayload, StateMachineEvent>,
+        StateMachineState,
+        StateMachineEvent
+      >
     >[] = [
       this.network.getEvents(),
+      this.clock.getEvents(),
       ...this.networkNodeFactory.getNodes().map((node) => node.getEvents()),
     ];
     return merge(...observables);
@@ -86,10 +95,18 @@ export class Simulator<
   }
 }
 
-export type SimulatorEvent<MessagePayload> = {
+export type SimulatorEvent<
+  MessagePayload,
+  StateMachineState,
+  StateMachineEvent
+> = {
   readonly type: string;
   readonly timestamp: number;
-} & (SimulatorNodeEvent | NetworkEvent<MessagePayload>);
+} & (
+  | SimulatorNodeEvent<StateMachineState, StateMachineEvent>
+  | NetworkEvent<MessagePayload>
+  | TickEvent
+);
 
 function createNodeIds(nodeCount: number): ReadonlyArray<SimulatorNodeId> {
   return createArray(nodeCount).map((i) => createSimulatorNodeId(i));

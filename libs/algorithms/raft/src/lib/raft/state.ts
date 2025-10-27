@@ -1,4 +1,5 @@
 import { NodeId, SimulatorNodeId } from '@consensus-simulator/network';
+import { ImmutablePartialRecord } from '@consensus-simulator/qol';
 
 export function initialNodeState(): NodeState {
   return {
@@ -13,10 +14,9 @@ export type NodeState = CommonNodeState &
 
 export type LeaderNodeState = CommonNodeState & {
   readonly mode: 'leader';
-  readonly nextIndex: Readonly<Record<SimulatorNodeId, number>>;
-  readonly matchIndex: Readonly<Record<SimulatorNodeId, number>>;
+  readonly nextIndex: ImmutablePartialRecord<SimulatorNodeId, number>;
+  readonly matchIndex: ImmutablePartialRecord<SimulatorNodeId, number>;
 };
-
 
 export type CandidateNodeState = CommonNodeState & {
   readonly mode: 'candidate';

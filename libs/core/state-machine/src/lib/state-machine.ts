@@ -1,3 +1,5 @@
+import { getRecordKeys } from '@consensus-simulator/qol';
+
 export class StateMachine<
   State extends PropertyKey,
   Event extends PropertyKey
@@ -6,7 +8,7 @@ export class StateMachine<
 
   public constructor(
     private readonly transitions: Transitions<State, Event>,
-    readonly initialState: State
+    initialState: State
   ) {
     this.currentState = initialState;
   }
@@ -15,24 +17,32 @@ export class StateMachine<
     return this.currentState;
   }
 
-  send(event: Event): void {
+  getAvailableTransitions(): ReadonlyArray<Event> {
     const transitionsFromCurrent = this.transitions[this.currentState];
     if (!transitionsFromCurrent) {
-      return;
+      return [];
+    }
+    return getRecordKeys(transitionsFromCurrent);
+  }
+
+  send(event: Event): boolean {
+    const transitionsFromCurrent = this.transitions[this.currentState];
+    if (!transitionsFromCurrent) {
+      return false;
     }
     const nextState = transitionsFromCurrent[event];
     if (!nextState) {
-      return;
+      return false;
+    }
+    if (this.currentState === nextState) {
+      return false;
     }
     this.currentState = nextState;
+    return true;
   }
 }
 
 export type Transitions<
   State extends PropertyKey,
   Event extends PropertyKey
-> = {
-  readonly [K in State]?: {
-    readonly [K in Event]?: State;
-  };
-};
+> = Readonly<Record<State, Readonly<Partial<Record<Event, State>>>>>;

@@ -1,4 +1,4 @@
-interface LogEntry<Event> {
+export interface LogEntry<Event> {
   readonly term: number;
   readonly event: Event;
 }

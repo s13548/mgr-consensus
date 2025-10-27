@@ -1,11 +1,17 @@
 import { TicksToRun, Timer, TimerActions } from './model';
+import { Observable, Subject } from 'rxjs';
 
 export class Clock {
+  private readonly tickEventSubject = new Subject<TickEvent>();
   private ticksElapsed = 0;
   private timers: InternalTimer[] = [];
 
   public getTicksElapsed(): number {
     return this.ticksElapsed;
+  }
+
+  public getEvents(): Observable<TickEvent> {
+    return this.tickEventSubject.asObservable();
   }
 
   public doTicks(ticksToRun: TicksToRun): void {
@@ -50,6 +56,7 @@ export class Clock {
   }
 
   private runCurrentTick(): boolean {
+    this.tickEventSubject.next({ type: 'tick', timestamp: this.ticksElapsed });
     let anyExecuted = false;
     let anyExecutedInIteration: boolean;
     do {
@@ -95,3 +102,8 @@ interface InternalTimer extends Timer {
   readonly executeAtTick: number;
   readonly execute: TimerActions;
 }
+
+export type TickEvent = {
+  readonly type: 'tick';
+  readonly timestamp: number;
+};

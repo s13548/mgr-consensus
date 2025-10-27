@@ -1,0 +1,19 @@
+.events {
+  &__row {
+    &__timestamp {
+      white-space: nowrap;
+      text-align: right;
+    }
+
+    &__type {
+      white-space: nowrap;
+      padding-left: 1rem;
+      font-weight: bold;
+    }
+
+    &__content {
+      padding-left: 1rem;
+      white-space: pre;
+    }
+  }
+}

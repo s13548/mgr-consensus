@@ -53,7 +53,7 @@ export class SimulatorNode<
     );
   }
 
-  public getEvents(): Observable<SimulatorNodeEvent> {
+  public getEvents(): Observable<SimulatorNodeEvent<State, Event>> {
     return this.consensusHandlerActions.getEvents();
   }
 
@@ -62,4 +62,4 @@ export class SimulatorNode<
   }
 }
 
-export type SimulatorNodeEvent = ConsensusHandlerEvent;
+export type SimulatorNodeEvent<State, Event> = ConsensusHandlerEvent<State, Event>;

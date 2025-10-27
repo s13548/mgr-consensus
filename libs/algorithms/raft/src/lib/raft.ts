@@ -3,6 +3,7 @@ import {
   ConsensusHandler,
 } from '@consensus-simulator/algorithm-api';
 import {
+  ClientNodeId,
   isClientNodeId,
   isSimulatorNodeId,
   NodeId,
@@ -13,8 +14,8 @@ import { Log } from './raft/log';
 import { Timer } from '@consensus-simulator/clock';
 import { onAppendEntries } from './raft/message-handlers/append-entries';
 import {
+  createMessageHandlerActions,
   MessageHandlerActions,
-  MessageHandlerActionsImpl,
   RaftConsensusHandlerActions,
 } from './raft/message-handler-actions';
 import { onRequestVoteResponse } from './raft/message-handlers/request-vote-response';
@@ -23,6 +24,12 @@ import { onFollowerTimer } from './raft/timers/follower-timer';
 import { onLeaderTimer } from './raft/timers/leader-timer';
 import { onAppendEntriesResponse } from './raft/message-handlers/append-entries-response';
 import { onBackgroundApplyTimer } from './raft/timers/background-apply-timer';
+
+type PendingClientRequest = {
+  readonly clientId: ClientNodeId;
+  readonly requestId: string;
+  readonly logIndex: number;
+};
 
 export class RaftConsensusHandler<Event>
   implements ConsensusHandler<RaftMessagePayload<Event>>
@@ -33,11 +40,13 @@ export class RaftConsensusHandler<Event>
   private timeoutTimer: Timer | null = null;
   private applyTimer: Timer | null = null;
 
+  private pendingClientRequests: PendingClientRequest[] = [];
+
   constructor(
     private readonly consensusHandlerActions: RaftConsensusHandlerActions<Event>,
     batchSize: number
   ) {
-    this.messageHandlerActions = new MessageHandlerActionsImpl<Event>(
+    this.messageHandlerActions = createMessageHandlerActions<Event>(
       consensusHandlerActions,
       this.log,
       () => this.nodeState,
@@ -85,15 +94,17 @@ export class RaftConsensusHandler<Event>
         return;
       case 'ClientRequest':
         if (isClientNodeId(from)) {
+          if (this.nodeState.mode !== 'leader') {
+            this.sendClientResponse(from, payload.requestId, false);
+            return;
+          }
           this.log.append(payload.event, this.nodeState.currentTerm);
-          // todo
-          const msg: ClientResponse = {
-            type: 'ClientResponse',
+          const pendingClientRequest: PendingClientRequest = {
+            clientId: from,
             requestId: payload.requestId,
-            success: false,
+            logIndex: this.log.getLastLogIndex(),
           };
-          // todo
-          this.consensusHandlerActions.sendMessage(from, msg);
+          this.pendingClientRequests.push(pendingClientRequest);
         }
         return;
       case 'ClientResponse':
@@ -159,7 +170,37 @@ export class RaftConsensusHandler<Event>
     this.applyTimer = this.consensusHandlerActions.schedule(1, () => {
       this.applyTimer = null;
       onBackgroundApplyTimer(this.messageHandlerActions);
+
+      const appliedIndex = this.log.getAppliedIndex();
+      const toRespond = this.pendingClientRequests.filter(
+        (request) => appliedIndex >= request.logIndex
+      );
+      const toRetain = this.pendingClientRequests.filter(
+        (request) => appliedIndex < request.logIndex
+      );
+
+      toRespond.forEach((pendingClientRequest: PendingClientRequest) =>
+        this.sendClientResponse(
+          pendingClientRequest.clientId,
+          pendingClientRequest.requestId,
+          true
+        )
+      );
+      this.pendingClientRequests = toRetain;
     });
+  }
+
+  private sendClientResponse(
+    clientId: ClientNodeId,
+    requestId: string,
+    success: boolean
+  ): void {
+    const msg: ClientResponse = {
+      type: 'ClientResponse',
+      requestId,
+      success,
+    };
+    this.consensusHandlerActions.sendMessage(clientId, msg);
   }
 }
 

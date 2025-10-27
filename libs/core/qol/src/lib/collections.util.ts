@@ -25,3 +25,13 @@ export function recordGetOrDefault<K extends PropertyKey, V>(
   }
   return value;
 }
+
+export function getRecordKeys<K extends PropertyKey, V>(
+  record: Readonly<Partial<Record<K, V>>>
+): ReadonlyArray<K> {
+  return Object.keys(record) as K[];
+}
+
+export type ImmutablePartialRecord<K extends PropertyKey, V> = Readonly<
+  Partial<Record<K, V>>
+>;

@@ -1,0 +1,11 @@
+<div>
+  {{ previousState() }} -> {{ currentState() }}
+</div>
+<div>
+  @let availableTransitionsValue = availableTransitions();
+  @if (availableTransitionsValue) {
+    @for (transition of availableTransitionsValue; track transition) {
+      <button (click)="doTransition(transition)">Send client request "{{ transition }}"</button>
+    }
+  }
+</div>

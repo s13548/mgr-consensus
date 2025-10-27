@@ -8,6 +8,7 @@ import { Clock, Timer, TimerActions } from '@consensus-simulator/clock';
 import { StateMachine } from '@consensus-simulator/state-machine';
 import { Observable, ReplaySubject } from 'rxjs';
 import { stringify } from '@consensus-simulator/qol';
+import { ConsensusHandlerEvent } from './events';
 
 export class ConsensusHandlerActionsImpl<
   MessagePayload,
@@ -15,16 +16,21 @@ export class ConsensusHandlerActionsImpl<
   Event extends PropertyKey
 > implements ConsensusHandlerActions<MessagePayload, Event>
 {
-  private readonly eventsSubject = new ReplaySubject<ConsensusHandlerEvent>();
+  private readonly eventsSubject = new ReplaySubject<
+    ConsensusHandlerEvent<State, Event>
+  >();
 
   constructor(
     private readonly networkNodeActions: NetworkNodeActions<MessagePayload>,
     private readonly clock: Clock,
     private readonly stateMachine: StateMachine<State, Event>,
     private readonly nodeId: SimulatorNodeId
-  ) {}
+  ) {
+    const initialStateMachineState = this.stateMachine.getCurrentState();
+    this.triggerStateMachineTransitionEvent(initialStateMachineState);
+  }
 
-  public getEvents(): Observable<ConsensusHandlerEvent> {
+  public getEvents(): Observable<ConsensusHandlerEvent<State, Event>> {
     return this.eventsSubject.asObservable();
   }
 
@@ -37,7 +43,11 @@ export class ConsensusHandlerActionsImpl<
   }
 
   public applyEvent(event: Event): void {
-    this.stateMachine.send(event);
+    const oldState = this.stateMachine.getCurrentState();
+    const transitioned = this.stateMachine.send(event);
+    if (transitioned) {
+      this.triggerStateMachineTransitionEvent(oldState);
+    }
   }
 
   public getAllNodes(): ReadonlyArray<SimulatorNodeId> {
@@ -57,13 +67,15 @@ export class ConsensusHandlerActionsImpl<
       message: data.map((v) => stringify(v)).join(' '),
     });
   }
+
+  private triggerStateMachineTransitionEvent(oldState: State): void {
+    this.eventsSubject.next({
+      type: 'state-machine-transition',
+      nodeId: this.nodeId,
+      timestamp: this.clock.getTicksElapsed(),
+      oldState,
+      newState: this.stateMachine.getCurrentState(),
+      availableTransitions: this.stateMachine.getAvailableTransitions(),
+    });
+  }
 }
-
-export type ConsensusHandlerEvent = ConsensusHandlerLogEvent;
-
-type ConsensusHandlerLogEvent = {
-  readonly type: 'node-log';
-  readonly nodeId: SimulatorNodeId;
-  readonly timestamp: number;
-  readonly message: string;
-};
