@@ -44,22 +44,18 @@ export class Log<Event> {
     }
   }
 
-  public getEntriesRange(fromIndex: number, toIndex: number): ReadonlyArray<LogEntry<Event>> {
-    throwIfValueInvalid(fromIndex, 'index');
-    throwIfValueInvalid(toIndex, 'index');
-    if (fromIndex <= this.beforeEntries.index) {
-      throw new Error(`From index ${fromIndex} is out of range`);
+  public getEntries(
+    fromIndexInclusive: number,
+    maxCount: number
+  ): ReadonlyArray<LogEntry<Event>> {
+    throwIfValueInvalid(fromIndexInclusive, 'fromIndexInclusive');
+    throwIfValueInvalid(maxCount, 'maxCount');
+    if (fromIndexInclusive <= this.beforeEntries.index) {
+      throw new Error(`From index ${fromIndexInclusive} is out of range`);
     }
-    if (fromIndex > toIndex) {
-      throw new Error(`From index ${fromIndex} is greater than to index ${toIndex}`);
-    }
-    const lastLogIndex = this.getLastLogIndex();
-    if (toIndex > lastLogIndex) {
-      throw new Error(`To index ${toIndex} is greater than last log index ${lastLogIndex}`);
-    }
-    const fromEntryIdx = fromIndex - this.beforeEntries.index - 1;
-    const toEntryIdx = toIndex - this.beforeEntries.index - 1;
-    return this.entries.slice(fromEntryIdx - 1, toEntryIdx + 1);
+    const fromEntryIdx = fromIndexInclusive - this.beforeEntries.index - 1;
+    const toEntryIdx = fromEntryIdx + maxCount;
+    return this.entries.slice(fromEntryIdx, toEntryIdx);
   }
 
   public getCommitIndex(): number {
@@ -133,7 +129,7 @@ type BeforeEntries = {
   readonly index: number;
 };
 
-function throwIfValueInvalid(value: number, valueName: 'index' | 'term'): void {
+function throwIfValueInvalid(value: number, valueName: string): void {
   if (!Number.isInteger(value)) {
     throw new Error(`Value of "${valueName}" must be an integer, was ${value}`);
   }

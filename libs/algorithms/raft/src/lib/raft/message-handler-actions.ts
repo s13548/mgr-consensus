@@ -229,7 +229,7 @@ class MessageHandlerActionsImpl<Event> implements MessageHandlerActions<Event> {
     if (state.mode !== 'leader') {
       throw new Error('Cannot decrement next index - not in leader mode');
     }
-    const oldNextIndexValue = recordGetOrDefault(
+    const oldNextIndexValue = recordGetOrDefault<SimulatorNodeId, number>(
       state.nextIndex,
       nodeId,
       lastLogIndex
@@ -293,14 +293,10 @@ class MessageHandlerActionsImpl<Event> implements MessageHandlerActions<Event> {
     }
     const lastLogIndex = this.log.getLastLogIndex();
     const nextIndex = recordGetOrDefault(state.nextIndex, to, lastLogIndex + 1);
-    const entryCount = Math.max(
-      0,
-      Math.min(this.batchSize, lastLogIndex - nextIndex + 1)
+    const entries: ReadonlyArray<LogEntry<Event>> = this.log.getEntries(
+      nextIndex,
+      this.batchSize
     );
-    const entries: ReadonlyArray<LogEntry<Event>> =
-      entryCount === 0
-        ? []
-        : this.log.getEntriesRange(nextIndex, nextIndex + entryCount - 1);
     const prevLogIndex = Math.max(0, nextIndex - 1);
     const prevLogTerm = this.log.getTerm(prevLogIndex);
     if (prevLogTerm === null) {
