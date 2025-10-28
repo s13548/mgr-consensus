@@ -8,6 +8,7 @@ import {
   getRecordKeys,
   ImmutablePartialRecord,
 } from '@consensus-simulator/qol';
+import { NodeStateMachineState } from './simulator-state.model';
 
 @Injectable()
 export class SimulatorStateService<
@@ -119,28 +120,19 @@ export class SimulatorStateService<
   }
 }
 
-export interface NodeStateMachineState<StateMachineState, StateMachineEvent> {
-  readonly oldState: StateMachineState;
-  readonly newState: StateMachineState;
-  readonly availableTransitions: ReadonlyArray<StateMachineEvent>;
-}
-
 type NodesStateMachineState<StateMachineState, StateMachineEvent> =
   ImmutablePartialRecord<
     NodeId,
     NodeStateMachineState<StateMachineState, StateMachineEvent>
   >;
 
-export type SingleNodeEventLog<
-  MessagePayload,
-  StateMachineState,
-  StateMachineEvent
-> = ReadonlyArray<
-  SimulatorEvent<MessagePayload, StateMachineState, StateMachineEvent>
->;
-
 type NodesEventLog<MessagePayload, StateMachineState, StateMachineEvent> =
   ImmutablePartialRecord<
     NodeId,
     SingleNodeEventLog<MessagePayload, StateMachineState, StateMachineEvent>
+  >;
+
+type SingleNodeEventLog<MessagePayload, StateMachineState, StateMachineEvent> =
+  ReadonlyArray<
+    SimulatorEvent<MessagePayload, StateMachineState, StateMachineEvent>
   >;

@@ -1,0 +1,12 @@
+@let nodeIdsValue = nodeIds();
+@let selectedNodeIdValue = selectedNodeId();
+@if (nodeIdsValue && nodeIdsValue.length > 0) {
+  <fieldset style="display: flex; flex-direction: column;">
+    @for (nodeId of nodeIdsValue; track nodeId) {
+      <label style="white-space: nowrap;">
+        <input type="radio" [checked]="nodeId === selectedNodeIdValue" (change)="selectNode(nodeId)"/>
+        <span>{{ nodeId }}</span>
+      </label>
+    }
+  </fieldset>
+}

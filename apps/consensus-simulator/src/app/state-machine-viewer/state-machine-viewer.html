@@ -1,11 +1,14 @@
-<div>
-  {{ previousState() }} -> {{ currentState() }}
-</div>
-<div>
-  @let availableTransitionsValue = availableTransitions();
-  @if (availableTransitionsValue) {
-    @for (transition of availableTransitionsValue; track transition) {
-      <button (click)="doTransition(transition)">Send client request "{{ transition }}"</button>
+@let nodeStateMachineStateValue = nodeStateMachineState();
+@if (nodeStateMachineStateValue) {
+  <div>
+    {{ nodeStateMachineStateValue.oldState }} -> {{ nodeStateMachineStateValue.newState }}
+  </div>
+  <div>
+    @let availableTransitionsValue = nodeStateMachineStateValue.availableTransitions;
+    @if (availableTransitionsValue) {
+      @for (transition of availableTransitionsValue; track transition) {
+        <button (click)="doTransition(transition)">Send client request "{{ transition }}"</button>
+      }
     }
-  }
-</div>
+  </div>
+}

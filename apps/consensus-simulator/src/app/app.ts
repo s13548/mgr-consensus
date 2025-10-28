@@ -7,7 +7,11 @@ import {
   signal,
 } from '@angular/core';
 import { RouterModule } from '@angular/router';
-import { Simulator, StateMachineConfig } from '@consensus-simulator/simulator';
+import {
+  Simulator,
+  SimulatorEvent,
+  StateMachineConfig,
+} from '@consensus-simulator/simulator';
 import { createRaft, RaftMessagePayload } from '@consensus-simulator/raft';
 import { toObservable } from '@angular/core/rxjs-interop';
 import { mergeMap, of } from 'rxjs';
@@ -17,16 +21,13 @@ import {
   NodeId,
   SimulatorNodeId,
 } from '@consensus-simulator/network';
-import { NgStyle } from '@angular/common';
 import { doWithErrorHandling } from '@consensus-simulator/qol';
 import { ClientRequest } from '@consensus-simulator/algorithm-api';
 import { EventViewer } from './event-viewer/event-viewer';
 import { StateMachineViewer } from './state-machine-viewer/state-machine-viewer';
-import {
-  NodeStateMachineState,
-  SimulatorStateService,
-  SingleNodeEventLog,
-} from './simulator-state.service';
+import { SimulatorStateService } from './simulator-state.service';
+import { NodeSelector } from './node-selector/node-selector';
+import { NodeStateMachineState } from './simulator-state.model';
 
 const SIMULATION_STATE_SERVICE = new InjectionToken<
   SimulatorStateService<
@@ -37,7 +38,7 @@ const SIMULATION_STATE_SERVICE = new InjectionToken<
 >('SIMULATION_STATE_SERVICE');
 
 @Component({
-  imports: [RouterModule, NgStyle, EventViewer, StateMachineViewer],
+  imports: [RouterModule, EventViewer, StateMachineViewer, NodeSelector],
   selector: 'app-root',
   templateUrl: './app.html',
   styleUrl: './app.scss',
@@ -58,7 +59,7 @@ export class App {
     this.simulatorStateService.getNodeIds()
   );
   protected readonly selectedNodeEventLog = computed<
-    SingleNodeEventLog<unknown, StateMachineState, StateMachineEvent>
+    ReadonlyArray<SimulatorEvent<unknown, StateMachineState, StateMachineEvent>>
   >(() => {
     const selectedNodeId = this.selectedNodeId();
     if (!selectedNodeId) {

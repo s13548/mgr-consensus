@@ -14,20 +14,11 @@
   </div>
 
   <div style="display: flex; flex-direction: row; gap: 1rem;">
+    @let selectedNodeIdValue = selectedNodeId();
     <div>
       <h2>Nodes</h2>
-      <ul style="white-space: nowrap;">
-        @let nodeIdsValue = nodeIds();
-        @let selectedNodeIdValue = selectedNodeId();
-        @for (nodeId of nodeIdsValue; track nodeId) {
-          <li [ngStyle]="{'background': nodeId === selectedNodeIdValue ? 'red' : '' }">
-            {{ nodeId }}
-            @if (nodeId !== selectedNodeIdValue) {
-              <button (click)="selectNode(nodeId)">select</button>
-            }
-          </li>
-        }
-      </ul>
+      <app-node-selector [nodeIds]="nodeIds()" [selectedNodeId]="selectedNodeId()"
+                         (selected)="selectNode($event)"></app-node-selector>
     </div>
     <div style="display: flex; flex-direction: column; width: 100%; height: 100%; overflow: auto;">
       @if (selectedNodeIdValue) {
@@ -35,14 +26,9 @@
         @if (selectedNodeIdValue && isSimulatorNodeId(selectedNodeIdValue)) {
           <div>
             <h3>State</h3>
-            @let selectedNodeStateMachineStateValue = selectedNodeStateMachineState();
-            @if (selectedNodeStateMachineStateValue) {
-              <app-state-machine-viewer [config]="stateMachineConfig"
-                                        [previousState]="selectedNodeStateMachineStateValue.oldState"
-                                        [currentState]="selectedNodeStateMachineStateValue.newState"
-                                        [availableTransitions]="selectedNodeStateMachineStateValue.availableTransitions"
-                                        (transition)="sendClientRequest(selectedNodeIdValue, $event)"></app-state-machine-viewer>
-            }
+            <app-state-machine-viewer [config]="stateMachineConfig"
+                                      [nodeStateMachineState]="selectedNodeStateMachineState()"
+                                      (transition)="sendClientRequest(selectedNodeIdValue, $event)"></app-state-machine-viewer>
           </div>
         }
         <div>

@@ -5,6 +5,7 @@ import {
   output,
 } from '@angular/core';
 import { StateMachineConfig } from '@consensus-simulator/simulator';
+import { NodeStateMachineState } from '../simulator-state.model';
 
 @Component({
   selector: 'app-state-machine-viewer',
@@ -13,16 +14,13 @@ import { StateMachineConfig } from '@consensus-simulator/simulator';
   styleUrl: './state-machine-viewer.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class StateMachineViewer<
-  StateMachineState extends PropertyKey,
-  StateMachineEvent
-> {
+export class StateMachineViewer<StateMachineEvent> {
   public readonly config =
-    input<StateMachineConfig<StateMachineState, unknown & PropertyKey>>();
-  public readonly previousState = input<StateMachineState>();
-  public readonly currentState = input<StateMachineState>();
-  public readonly availableTransitions =
-    input<ReadonlyArray<StateMachineEvent>>();
+    input<StateMachineConfig<unknown & PropertyKey, unknown & PropertyKey>>();
+  public readonly nodeStateMachineState = input<NodeStateMachineState<
+    unknown,
+    StateMachineEvent
+  > | null>();
   public readonly transition = output<StateMachineEvent>();
 
   protected doTransition(event: StateMachineEvent): void {
