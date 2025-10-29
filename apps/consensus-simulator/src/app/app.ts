@@ -12,7 +12,11 @@ import {
   SimulatorEvent,
   StateMachineConfig,
 } from '@consensus-simulator/simulator';
-import { createRaft, RaftMessagePayload } from '@consensus-simulator/raft';
+import {
+  createRaft,
+  RaftConfig,
+  RaftMessagePayload,
+} from '@consensus-simulator/raft';
 import { toObservable } from '@angular/core/rxjs-interop';
 import { mergeMap, of } from 'rxjs';
 import {
@@ -159,7 +163,7 @@ export class App {
   protected createSimulator(): void {
     const simulator = doWithErrorHandling(
       () => {
-        const raft = createRaft<StateMachineEvent>(2);
+        const raft = createRaft<StateMachineEvent>(raftConfig);
         const clientHandler: NetworkNode<
           RaftMessagePayload<StateMachineEvent>
         > = {
@@ -200,6 +204,12 @@ export class App {
   protected readonly isSimulatorNodeId = isSimulatorNodeId;
   protected readonly stateMachineConfig = stateMachineConfig;
 }
+
+const raftConfig: RaftConfig = {
+  batchSize: 2,
+  followerTimeout: { min: 150, max: 300 },
+  leaderHeartbeatInterval: 50,
+};
 
 type StateMachineEvent = 'evt1' | 'evt2';
 type StateMachineState = 'state1' | 'state2';

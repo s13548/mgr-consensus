@@ -5,7 +5,13 @@ import {
   NetworkNode,
   SimulatorNodeId,
 } from '@consensus-simulator/network';
-import { Clock, TickEvent, TicksToRun } from '@consensus-simulator/clock';
+import {
+  Clock,
+  createClock,
+  TickEvent,
+  TicksToRun,
+  TimerRegistry,
+} from '@consensus-simulator/clock';
 import { createArray } from '@consensus-simulator/qol';
 import { StateMachineConfig } from './state-machine-config';
 import { NetworkNodeFactoryImpl } from './network-node-factory';
@@ -25,7 +31,7 @@ export class Simulator<
   StateMachineState extends PropertyKey,
   StateMachineEvent extends PropertyKey
 > {
-  private readonly clock: Clock;
+  private readonly clock: Clock & TimerRegistry;
   private readonly networkNodeFactory: NetworkNodeFactoryImpl<
     SimulatorMessagePayload<MessagePayload, StateMachineEvent>,
     StateMachineState,
@@ -49,16 +55,27 @@ export class Simulator<
       SimulatorMessagePayload<MessagePayload, StateMachineEvent>
     >
   ) {
-    this.clock = new Clock();
+    this.clock = createClock();
     const nodeIds = createNodeIds(nodeCount);
     this.networkNodeFactory = new NetworkNodeFactoryImpl<
       SimulatorMessagePayload<MessagePayload, StateMachineEvent>,
       StateMachineState,
       StateMachineEvent
-    >(this.clock, consensusHandlerFactory, stateMachineConfig);
+    >(
+      this.clock,
+      this.clock.subRegistry('nodes'),
+      consensusHandlerFactory,
+      stateMachineConfig
+    );
     this.network = new Network<
       SimulatorMessagePayload<MessagePayload, StateMachineEvent>
-    >(this.clock, nodeIds, this.networkNodeFactory, clientHandler);
+    >(
+      this.clock,
+      this.clock.subRegistry('network'),
+      nodeIds,
+      this.networkNodeFactory,
+      clientHandler
+    );
     this.clock.rerunCurrentTick();
   }
 

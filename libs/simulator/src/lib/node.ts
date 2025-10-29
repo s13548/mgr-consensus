@@ -9,7 +9,7 @@ import {
   ConsensusHandler,
   ConsensusHandlerFactory,
 } from '@consensus-simulator/algorithm-api';
-import { Clock } from '@consensus-simulator/clock';
+import { ReadonlyClock, TimerSubRegistry } from '@consensus-simulator/clock';
 
 import { ConsensusHandlerActionsImpl } from './consensus-handler-actions';
 import { StateMachineConfig } from './state-machine-config';
@@ -31,7 +31,8 @@ export class SimulatorNode<
   private readonly consensusHandler: ConsensusHandler<MessagePayload>;
 
   constructor(
-    clock: Clock,
+    clock: ReadonlyClock,
+    timerSubRegistry: TimerSubRegistry,
     networkNodeActions: NetworkNodeActions<MessagePayload>,
     consensusHandlerFactory: ConsensusHandlerFactory<MessagePayload, Event>,
     stateMachineConfig: StateMachineConfig<State, Event>,
@@ -45,7 +46,13 @@ export class SimulatorNode<
       MessagePayload,
       State,
       Event
-    >(networkNodeActions, clock, this.stateMachine, nodeId);
+    >(
+      networkNodeActions,
+      clock,
+      timerSubRegistry.subRegistry('consensus-handler'),
+      this.stateMachine,
+      nodeId
+    );
     this.consensusHandler = consensusHandlerFactory.create(
       this.consensusHandlerActions
     );

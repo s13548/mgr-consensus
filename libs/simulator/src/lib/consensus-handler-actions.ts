@@ -4,7 +4,7 @@ import {
   NodeId,
   SimulatorNodeId,
 } from '@consensus-simulator/network';
-import { Clock, Timer, TimerActions } from '@consensus-simulator/clock';
+import { ReadonlyClock, TimerSubRegistry } from '@consensus-simulator/clock';
 import { StateMachine } from '@consensus-simulator/state-machine';
 import { Observable, ReplaySubject } from 'rxjs';
 import { stringify } from '@consensus-simulator/qol';
@@ -22,7 +22,8 @@ export class ConsensusHandlerActionsImpl<
 
   constructor(
     private readonly networkNodeActions: NetworkNodeActions<MessagePayload>,
-    private readonly clock: Clock,
+    private readonly clock: ReadonlyClock,
+    private readonly timerSubRegistry: TimerSubRegistry,
     private readonly stateMachine: StateMachine<State, Event>,
     private readonly nodeId: SimulatorNodeId
   ) {
@@ -54,8 +55,8 @@ export class ConsensusHandlerActionsImpl<
     return this.networkNodeActions.getAllNodes();
   }
 
-  public schedule(delay: number, action: TimerActions): Timer {
-    return this.clock.startTimer(delay, action);
+  public getTimerRegistry(id: string): TimerSubRegistry {
+    return this.timerSubRegistry.subRegistry(id);
   }
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any

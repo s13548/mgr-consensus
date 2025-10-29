@@ -4,7 +4,7 @@ import {
   NetworkNodeFactory,
   SimulatorNodeId,
 } from '@consensus-simulator/network';
-import { Clock } from '@consensus-simulator/clock';
+import { ReadonlyClock, TimerSubRegistry } from '@consensus-simulator/clock';
 import { ConsensusHandlerFactory } from '@consensus-simulator/algorithm-api';
 import { SimulatorNode } from './node';
 import { StateMachineConfig } from './state-machine-config';
@@ -18,7 +18,8 @@ export class NetworkNodeFactoryImpl<
   private readonly nodes: SimulatorNode<MessagePayload, State, Event>[] = [];
 
   constructor(
-    private readonly clock: Clock,
+    private readonly clock: ReadonlyClock,
+    private readonly timerSubRegistry: TimerSubRegistry,
     private readonly consensusHandlerFactory: ConsensusHandlerFactory<
       MessagePayload,
       Event
@@ -38,6 +39,7 @@ export class NetworkNodeFactoryImpl<
   ): NetworkNode<MessagePayload> {
     const node = new SimulatorNode(
       this.clock,
+      this.timerSubRegistry.subRegistry(nodeId),
       networkNodeActions,
       this.consensusHandlerFactory,
       this.stateMachineConfig,

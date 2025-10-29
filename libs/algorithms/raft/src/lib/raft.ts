@@ -24,6 +24,8 @@ import { onFollowerTimer } from './raft/timers/follower-timer';
 import { onLeaderTimer } from './raft/timers/leader-timer';
 import { onAppendEntriesResponse } from './raft/message-handlers/append-entries-response';
 import { onBackgroundApplyTimer } from './raft/timers/background-apply-timer';
+import { RaftConfig } from './raft-config';
+import { randomInt } from '@consensus-simulator/qol';
 
 type PendingClientRequest = {
   readonly clientId: ClientNodeId;
@@ -37,14 +39,14 @@ export class RaftConsensusHandler<Event>
   private readonly messageHandlerActions: MessageHandlerActions<Event>;
   private readonly log = new Log<Event>();
   private nodeState: NodeState = initialNodeState();
-  private timeoutTimer: Timer | null = null;
-  private applyTimer: Timer | null = null;
+  private readonly nodeTimer: Timer<void>;
+  private readonly applyTimer: Timer<void>;
 
   private pendingClientRequests: PendingClientRequest[] = [];
 
   constructor(
     private readonly consensusHandlerActions: RaftConsensusHandlerActions<Event>,
-    batchSize: number
+    private readonly config: RaftConfig
   ) {
     this.messageHandlerActions = createMessageHandlerActions<Event>(
       consensusHandlerActions,
@@ -53,9 +55,46 @@ export class RaftConsensusHandler<Event>
       (newState: NodeState) => this.updateState(newState),
       () => this.setupNodeTimer(),
       () => this.setupApplyTimer(),
-      batchSize
+      this.config.batchSize
     );
-    this.setupFollowerTimeoutTimer();
+    const timerSubRegistry =
+      this.consensusHandlerActions.getTimerRegistry('raft');
+    this.nodeTimer = timerSubRegistry.register('nodeTimer', () => {
+      switch (this.nodeState.mode) {
+        case 'leader':
+          this.consensusHandlerActions.log('leader sending heartbeat');
+          onLeaderTimer(this.messageHandlerActions);
+          return;
+        case 'follower':
+          this.consensusHandlerActions.log('timeout on heartbeat from leader');
+          onFollowerTimer(this.messageHandlerActions);
+          return;
+        case 'candidate':
+          // todo
+          return;
+      }
+    });
+    this.applyTimer = timerSubRegistry.register('applyTimer', () => {
+      onBackgroundApplyTimer(this.messageHandlerActions);
+
+      const appliedIndex = this.log.getAppliedIndex();
+      const toRespond = this.pendingClientRequests.filter(
+        (request) => appliedIndex >= request.logIndex
+      );
+      const toRetain = this.pendingClientRequests.filter(
+        (request) => appliedIndex < request.logIndex
+      );
+
+      toRespond.forEach((pendingClientRequest: PendingClientRequest) =>
+        this.sendClientResponse(
+          pendingClientRequest.clientId,
+          pendingClientRequest.requestId,
+          true
+        )
+      );
+      this.pendingClientRequests = toRetain;
+    });
+    this.setupNodeTimer();
   }
 
   onMessage(from: NodeId, payload: RaftMessagePayload<Event>): void {
@@ -127,67 +166,30 @@ export class RaftConsensusHandler<Event>
 
   private setupNodeTimer(): void {
     this.consensusHandlerActions.log('setup timer', this.nodeState);
-    this.timeoutTimer?.cancel();
-    this.timeoutTimer = null;
+    this.nodeTimer.cancelAll();
     switch (this.nodeState.mode) {
       case 'follower':
-        this.setupFollowerTimeoutTimer();
+        this.nodeTimer.schedule(
+          randomInt(
+            this.config.followerTimeout.min,
+            this.config.followerTimeout.min
+          ),
+          undefined
+        );
         return;
       case 'candidate':
         // todo
         return;
       case 'leader':
-        this.setupLeaderTimeoutTimer();
+        this.nodeTimer.schedule(this.config.leaderHeartbeatInterval, undefined);
         return;
     }
   }
 
-  private setupFollowerTimeoutTimer(): void {
-    const followerTimeout = calcFollowerTimeout();
-    this.timeoutTimer = this.consensusHandlerActions.schedule(
-      followerTimeout,
-      () => {
-        this.timeoutTimer = null;
-        this.consensusHandlerActions.log('timeout on heartbeat from leader');
-        onFollowerTimer(this.messageHandlerActions);
-      }
-    );
-  }
-
-  private setupLeaderTimeoutTimer(): void {
-    this.timeoutTimer = this.consensusHandlerActions.schedule(50, () => {
-      this.timeoutTimer = null;
-      this.consensusHandlerActions.log('leader sending heartbeat');
-      onLeaderTimer(this.messageHandlerActions);
-    });
-  }
-
   private setupApplyTimer(): void {
-    if (this.applyTimer) {
-      // already running
-      return;
+    if (!this.applyTimer.anyWaiting()) {
+      this.applyTimer.schedule(1, undefined);
     }
-    this.applyTimer = this.consensusHandlerActions.schedule(1, () => {
-      this.applyTimer = null;
-      onBackgroundApplyTimer(this.messageHandlerActions);
-
-      const appliedIndex = this.log.getAppliedIndex();
-      const toRespond = this.pendingClientRequests.filter(
-        (request) => appliedIndex >= request.logIndex
-      );
-      const toRetain = this.pendingClientRequests.filter(
-        (request) => appliedIndex < request.logIndex
-      );
-
-      toRespond.forEach((pendingClientRequest: PendingClientRequest) =>
-        this.sendClientResponse(
-          pendingClientRequest.clientId,
-          pendingClientRequest.requestId,
-          true
-        )
-      );
-      this.pendingClientRequests = toRetain;
-    });
   }
 
   private sendClientResponse(
@@ -202,9 +204,4 @@ export class RaftConsensusHandler<Event>
     };
     this.consensusHandlerActions.sendMessage(clientId, msg);
   }
-}
-
-function calcFollowerTimeout(): number {
-  const randomPart = Math.random() * 150;
-  return 150 + randomPart;
 }

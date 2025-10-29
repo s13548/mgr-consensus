@@ -4,7 +4,11 @@ import {
   NetworkNodeActions,
   NetworkNodeFactory,
 } from './network-node';
-import { Clock } from '@consensus-simulator/clock';
+import {
+  ReadonlyClock,
+  Timer,
+  TimerSubRegistry,
+} from '@consensus-simulator/clock';
 import { Observable, ReplaySubject } from 'rxjs';
 
 export class Network<MessagePayload> {
@@ -12,27 +16,38 @@ export class Network<MessagePayload> {
   private readonly eventsSubject = new ReplaySubject<
     NetworkEvent<MessagePayload>
   >();
+  private readonly nodeCreatedEventTimer: Timer<NodeCreatedTimerParam>;
+  private readonly deliverMessageTimer: Timer<
+    DeliverMessageTimerParam<MessagePayload>
+  >;
 
   constructor(
-    private readonly clock: Clock,
+    private readonly clock: ReadonlyClock,
+    private readonly timerSubRegistry: TimerSubRegistry,
     nodeIds: ReadonlyArray<SimulatorNodeId>,
     nodeFactory: NetworkNodeFactory<MessagePayload>,
     clientHandler: NetworkNode<MessagePayload>
   ) {
-    this.clock.startTimer(0, () =>
-      this.eventsSubject.next({
-        type: 'node-created',
-        nodeId: 'client',
-        timestamp: this.clock.getTicksElapsed(),
-      })
+    this.nodeCreatedEventTimer = this.timerSubRegistry.register(
+      'nodeCreatedEventTimer',
+      (param: NodeCreatedTimerParam) => {
+        this.eventsSubject.next(createNodeCreatedEvent(param));
+      }
+    );
+    this.deliverMessageTimer = this.timerSubRegistry.register(
+      'deliverMessageTimer',
+      (param: DeliverMessageTimerParam<MessagePayload>) =>
+        this.deliverMessage(param.from, param.to, param.payload)
     );
     const nodes: Map<NodeId, NetworkNode<MessagePayload>> = new Map(
       nodeIds.map((nodeId: SimulatorNodeId) => {
         const node = this.createNode(nodeId, nodeIds, nodeFactory);
+        this.notifyNodeCreated(nodeId);
         return [nodeId, node];
       })
     );
     nodes.set('client', clientHandler);
+    this.notifyNodeCreated('client');
     this.nodes = nodes;
   }
 
@@ -49,13 +64,6 @@ export class Network<MessagePayload> {
     nodeIds: ReadonlyArray<SimulatorNodeId>,
     nodeFactory: NetworkNodeFactory<MessagePayload>
   ): NetworkNode<MessagePayload> {
-    this.clock.startTimer(0, () =>
-      this.eventsSubject.next({
-        type: 'node-created',
-        nodeId: nodeId,
-        timestamp: this.clock.getTicksElapsed(),
-      })
-    );
     const networkNodeActions: NetworkNodeActions<MessagePayload> = {
       send: (to, payload) => {
         this.send(nodeId, to, payload);
@@ -67,11 +75,14 @@ export class Network<MessagePayload> {
     return nodeFactory.create(networkNodeActions, nodeId);
   }
 
+  private notifyNodeCreated(nodeId: NodeId): void {
+    this.nodeCreatedEventTimer.schedule(0, {
+      nodeId: nodeId,
+      timestamp: this.clock.getTicksElapsed(),
+    });
+  }
+
   private send(from: NodeId, to: NodeId, payload: MessagePayload): void {
-    const node = this.nodes.get(to);
-    if (!node) {
-      throw new Error(`Node "${to}" not found`);
-    }
     const delay = 1;
     this.eventsSubject.next({
       type: 'message-sent',
@@ -81,37 +92,73 @@ export class Network<MessagePayload> {
       estimatedReceive: this.clock.getTicksElapsed() + delay,
       payload,
     });
-    this.clock.startTimer(delay, () => {
-      this.eventsSubject.next({
-        type: 'message-received',
-        from,
-        to,
-        timestamp: this.clock.getTicksElapsed(),
-        payload,
-      });
-      node.receiveMessage(from, payload);
+    this.deliverMessageTimer.schedule(delay, { from, to, payload });
+  }
+
+  private deliverMessage(
+    from: NodeId,
+    to: NodeId,
+    payload: MessagePayload
+  ): void {
+    const node = this.nodes.get(to);
+    if (!node) {
+      throw new Error(`Node "${to}" not found`);
+    }
+    this.eventsSubject.next({
+      type: 'message-received',
+      from,
+      to,
+      timestamp: this.clock.getTicksElapsed(),
+      payload,
     });
+    node.receiveMessage(from, payload);
   }
 }
 
+type NodeCreatedTimerParam = {
+  readonly nodeId: NodeId;
+  readonly timestamp: number;
+};
+
+type DeliverMessageTimerParam<MessagePayload> = {
+  readonly from: NodeId;
+  readonly to: NodeId;
+  readonly payload: MessagePayload;
+};
+
 export type NetworkEvent<MessagePayload> =
-  | {
-      readonly type: 'message-sent';
-      readonly from: NodeId;
-      readonly to: NodeId;
-      readonly timestamp: number;
-      readonly estimatedReceive: number;
-      readonly payload: MessagePayload;
-    }
-  | {
-      readonly type: 'message-received';
-      readonly from: NodeId;
-      readonly to: NodeId;
-      readonly timestamp: number;
-      readonly payload: MessagePayload;
-    }
-  | {
-      readonly type: 'node-created';
-      readonly nodeId: NodeId;
-      readonly timestamp: number;
-    };
+  | MessageSentEvent<MessagePayload>
+  | MessageSentReceivedEvent<MessagePayload>
+  | NodeCreatedEvent;
+
+type NodeCreatedEvent = {
+  readonly type: 'node-created';
+  readonly nodeId: NodeId;
+  readonly timestamp: number;
+};
+
+type MessageSentEvent<MessagePayload> = {
+  readonly type: 'message-sent';
+  readonly from: NodeId;
+  readonly to: NodeId;
+  readonly timestamp: number;
+  readonly estimatedReceive: number;
+  readonly payload: MessagePayload;
+};
+type MessageSentReceivedEvent<MessagePayload> = {
+  readonly type: 'message-received';
+  readonly from: NodeId;
+  readonly to: NodeId;
+  readonly timestamp: number;
+  readonly payload: MessagePayload;
+};
+
+function createNodeCreatedEvent(
+  param: NodeCreatedTimerParam
+): NodeCreatedEvent {
+  return {
+    type: 'node-created',
+    nodeId: param.nodeId,
+    timestamp: param.timestamp,
+  };
+}

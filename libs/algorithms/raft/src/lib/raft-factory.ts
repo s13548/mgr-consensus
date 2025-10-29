@@ -5,21 +5,22 @@ import {
 } from '@consensus-simulator/algorithm-api';
 import { RaftMessagePayload } from './raft/payload';
 import { RaftConsensusHandler } from './raft';
+import { RaftConfig } from './raft-config';
 
 export function createRaft<Event>(
-  batchSize: number
+  config: RaftConfig
 ): ConsensusHandlerFactory<RaftMessagePayload<Event>, Event> {
-  return new RaftConsensusHandlerFactoryImpl<Event>(batchSize);
+  return new RaftConsensusHandlerFactoryImpl<Event>(config);
 }
 
 class RaftConsensusHandlerFactoryImpl<Event>
   implements ConsensusHandlerFactory<RaftMessagePayload<Event>, Event>
 {
-  constructor(private readonly batchSize: number) {}
+  constructor(private readonly config: RaftConfig) {}
 
   public create(
     actions: ConsensusHandlerActions<RaftMessagePayload<Event>, Event>
   ): ConsensusHandler<RaftMessagePayload<Event>> {
-    return new RaftConsensusHandler<Event>(actions, this.batchSize);
+    return new RaftConsensusHandler<Event>(actions, this.config);
   }
 }
