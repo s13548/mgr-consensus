@@ -36,8 +36,7 @@ import {
 const SIMULATION_STATE_SERVICE = new InjectionToken<
   SimulatorStateService<
     RaftMessagePayload<StateMachineEvent>,
-    StateMachineState,
-    StateMachineEvent
+    StateMachineState
   >
 >('SIMULATION_STATE_SERVICE');
 
@@ -63,7 +62,7 @@ export class App {
     this.simulatorStateService.getNodeIds()
   );
   protected readonly selectedNodeEventLog = computed<
-    ReadonlyArray<SimulatorEvent<unknown, StateMachineState, StateMachineEvent>>
+    ReadonlyArray<SimulatorEvent<unknown, StateMachineState>>
   >(() => {
     const selectedNodeId = this.selectedNodeId();
     if (!selectedNodeId) {
@@ -72,10 +71,7 @@ export class App {
     return this.simulatorStateService.getNodeEventLog(selectedNodeId);
   });
   protected readonly selectedNodeStateMachineState =
-    computed<NodeStateMachineState<
-      StateMachineState,
-      StateMachineEvent
-    > | null>(() => {
+    computed<NodeStateMachineState<StateMachineState> | null>(() => {
       const selectedNodeId = this.selectedNodeId();
       if (!selectedNodeId) {
         return null;

@@ -82,15 +82,13 @@ export class Simulator<MessagePayload, StateMachineState, StateMachineEvent> {
   public getEvents(): Observable<
     SimulatorEvent<
       SimulatorMessagePayload<MessagePayload, StateMachineEvent>,
-      StateMachineState,
-      StateMachineEvent
+      StateMachineState
     >
   > {
     const observables: Observable<
       SimulatorEvent<
         SimulatorMessagePayload<MessagePayload, StateMachineEvent>,
-        StateMachineState,
-        StateMachineEvent
+        StateMachineState
       >
     >[] = [
       this.network.getEvents(),
@@ -108,15 +106,11 @@ export class Simulator<MessagePayload, StateMachineState, StateMachineEvent> {
   }
 }
 
-export type SimulatorEvent<
-  MessagePayload,
-  StateMachineState,
-  StateMachineEvent
-> = {
+export type SimulatorEvent<MessagePayload, StateMachineState> = {
   readonly type: string;
   readonly timestamp: number;
 } & (
-  | SimulatorNodeEvent<StateMachineState, StateMachineEvent>
+  | SimulatorNodeEvent<StateMachineState>
   | NetworkEvent<MessagePayload>
   | TickEvent
 );

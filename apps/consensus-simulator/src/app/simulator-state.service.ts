@@ -11,16 +11,12 @@ import {
 import { NodeStateMachineState } from './simulator-state.model';
 
 @Injectable()
-export class SimulatorStateService<
-  MessagePayload,
-  StateMachineState,
-  StateMachineEvent
-> {
+export class SimulatorStateService<MessagePayload, StateMachineState> {
   private readonly nodesEventLog = signal<
-    NodesEventLog<MessagePayload, StateMachineState, StateMachineEvent>
+    NodesEventLog<MessagePayload, StateMachineState>
   >({});
   private readonly nodesStateMachineState = signal<
-    NodesStateMachineState<StateMachineState, StateMachineEvent>
+    NodesStateMachineState<StateMachineState>
   >({});
   private readonly lastTick = signal<number | null>(null);
 
@@ -35,13 +31,13 @@ export class SimulatorStateService<
 
   public getNodeEventLog(
     nodeId: NodeId
-  ): SingleNodeEventLog<MessagePayload, StateMachineState, StateMachineEvent> {
+  ): SingleNodeEventLog<MessagePayload, StateMachineState> {
     return this.nodesEventLog()[nodeId] ?? [];
   }
 
   public getNodeStateMachineState(
     nodeId: NodeId
-  ): NodeStateMachineState<StateMachineState, StateMachineEvent> | null {
+  ): NodeStateMachineState<StateMachineState> | null {
     return this.nodesStateMachineState()[nodeId] ?? null;
   }
 
@@ -56,7 +52,7 @@ export class SimulatorStateService<
   }
 
   public onEvent(
-    event: SimulatorEvent<MessagePayload, StateMachineState, StateMachineEvent>
+    event: SimulatorEvent<MessagePayload, StateMachineState>
   ): void {
     switch (event.type) {
       case 'message-received':
@@ -85,7 +81,7 @@ export class SimulatorStateService<
 
   private appendNodeEventLog(
     nodeId: NodeId,
-    event: SimulatorEvent<MessagePayload, StateMachineState, StateMachineEvent>
+    event: SimulatorEvent<MessagePayload, StateMachineState>
   ): void {
     this.nodesEventLog.update((nodesEventLog) => {
       const oldNodeEventLog = nodesEventLog[nodeId];
@@ -100,18 +96,11 @@ export class SimulatorStateService<
   }
 
   private updateNodeStateMachineState(
-    event: ConsensusHandlerStateMachineTransitionEvent<
-      StateMachineState,
-      StateMachineEvent
-    >
+    event: ConsensusHandlerStateMachineTransitionEvent<StateMachineState>
   ): void {
-    const stateMachineState: NodeStateMachineState<
-      StateMachineState,
-      StateMachineEvent
-    > = {
+    const stateMachineState: NodeStateMachineState<StateMachineState> = {
       oldState: event.oldState,
       newState: event.newState,
-      availableTransitions: event.availableTransitions,
     };
     this.nodesStateMachineState.update((value) => ({
       ...value,
@@ -120,19 +109,16 @@ export class SimulatorStateService<
   }
 }
 
-type NodesStateMachineState<StateMachineState, StateMachineEvent> =
-  ImmutablePartialRecord<
-    NodeId,
-    NodeStateMachineState<StateMachineState, StateMachineEvent>
-  >;
+type NodesStateMachineState<StateMachineState> = ImmutablePartialRecord<
+  NodeId,
+  NodeStateMachineState<StateMachineState>
+>;
 
-type NodesEventLog<MessagePayload, StateMachineState, StateMachineEvent> =
-  ImmutablePartialRecord<
-    NodeId,
-    SingleNodeEventLog<MessagePayload, StateMachineState, StateMachineEvent>
-  >;
+type NodesEventLog<MessagePayload, StateMachineState> = ImmutablePartialRecord<
+  NodeId,
+  SingleNodeEventLog<MessagePayload, StateMachineState>
+>;
 
-type SingleNodeEventLog<MessagePayload, StateMachineState, StateMachineEvent> =
-  ReadonlyArray<
-    SimulatorEvent<MessagePayload, StateMachineState, StateMachineEvent>
-  >;
+type SingleNodeEventLog<MessagePayload, StateMachineState> = ReadonlyArray<
+  SimulatorEvent<MessagePayload, StateMachineState>
+>;

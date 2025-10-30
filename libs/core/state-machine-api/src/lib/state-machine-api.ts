@@ -1,6 +1,5 @@
 export interface StateMachine<State, Event> {
   readonly getCurrentState: () => State;
-  readonly getAvailableTransitions: () => ReadonlyArray<Event>;
   readonly apply: (event: Event) => boolean;
 }
 

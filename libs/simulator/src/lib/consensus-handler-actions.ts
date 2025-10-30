@@ -14,7 +14,7 @@ export class ConsensusHandlerActionsImpl<MessagePayload, State, Event>
   implements ConsensusHandlerActions<MessagePayload, Event>
 {
   private readonly eventsSubject = new ReplaySubject<
-    ConsensusHandlerEvent<State, Event>
+    ConsensusHandlerEvent<State>
   >();
 
   constructor(
@@ -28,7 +28,7 @@ export class ConsensusHandlerActionsImpl<MessagePayload, State, Event>
     this.triggerStateMachineTransitionEvent(initialStateMachineState);
   }
 
-  public getEvents(): Observable<ConsensusHandlerEvent<State, Event>> {
+  public getEvents(): Observable<ConsensusHandlerEvent<State>> {
     return this.eventsSubject.asObservable();
   }
 
@@ -73,7 +73,6 @@ export class ConsensusHandlerActionsImpl<MessagePayload, State, Event>
       timestamp: this.clock.getTicksElapsed(),
       oldState,
       newState: this.stateMachine.getCurrentState(),
-      availableTransitions: this.stateMachine.getAvailableTransitions(),
     });
   }
 }

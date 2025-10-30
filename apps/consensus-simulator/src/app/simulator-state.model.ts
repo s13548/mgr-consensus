@@ -1,5 +1,4 @@
-export interface NodeStateMachineState<StateMachineState, StateMachineEvent> {
+export interface NodeStateMachineState<StateMachineState> {
   readonly oldState: StateMachineState;
   readonly newState: StateMachineState;
-  readonly availableTransitions: ReadonlyArray<StateMachineEvent>;
 }

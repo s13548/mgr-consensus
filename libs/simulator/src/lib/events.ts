@@ -1,8 +1,8 @@
 import { SimulatorNodeId } from '@consensus-simulator/network';
 
-export type ConsensusHandlerEvent<State, Event> =
+export type ConsensusHandlerEvent<State> =
   | ConsensusHandlerLogEvent
-  | ConsensusHandlerStateMachineTransitionEvent<State, Event>;
+  | ConsensusHandlerStateMachineTransitionEvent<State>;
 
 export type ConsensusHandlerLogEvent = {
   readonly type: 'node-log';
@@ -11,11 +11,10 @@ export type ConsensusHandlerLogEvent = {
   readonly message: string;
 };
 
-export type ConsensusHandlerStateMachineTransitionEvent<State, Event> = {
+export type ConsensusHandlerStateMachineTransitionEvent<State> = {
   readonly type: 'state-machine-transition';
   readonly nodeId: SimulatorNodeId;
   readonly timestamp: number;
   readonly oldState: State;
   readonly newState: State;
-  readonly availableTransitions: ReadonlyArray<Event>;
 };

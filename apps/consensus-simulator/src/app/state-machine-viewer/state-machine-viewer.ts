@@ -1,11 +1,15 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  computed,
   input,
   output,
 } from '@angular/core';
 import { NodeStateMachineState } from '../simulator-state.model';
-import { StateMachineConfig } from '@consensus-simulator/finite-state-machine';
+import {
+  findAvailableTransitions,
+  StateMachineConfig,
+} from '@consensus-simulator/finite-state-machine';
 
 @Component({
   selector: 'app-state-machine-viewer',
@@ -14,14 +18,28 @@ import { StateMachineConfig } from '@consensus-simulator/finite-state-machine';
   styleUrl: './state-machine-viewer.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class StateMachineViewer<StateMachineEvent> {
+export class StateMachineViewer<
+  StateMachineState extends PropertyKey,
+  StateMachineEvent extends PropertyKey
+> {
   public readonly config =
-    input<StateMachineConfig<unknown & PropertyKey, unknown & PropertyKey>>();
-  public readonly nodeStateMachineState = input<NodeStateMachineState<
-    unknown,
-    StateMachineEvent
-  > | null>();
+    input<StateMachineConfig<StateMachineState, StateMachineEvent>>();
+  public readonly nodeStateMachineState =
+    input<NodeStateMachineState<StateMachineState> | null>();
   public readonly transition = output<StateMachineEvent>();
+  protected readonly availableTransitions = computed<
+    ReadonlyArray<StateMachineEvent>
+  >(() => {
+    const config = this.config();
+    const nodeStateMachineState = this.nodeStateMachineState();
+    if (!config || !nodeStateMachineState) {
+      return [];
+    }
+    return findAvailableTransitions(
+      config.transitions,
+      nodeStateMachineState.newState
+    );
+  });
 
   protected doTransition(event: StateMachineEvent): void {
     this.transition.emit(event);

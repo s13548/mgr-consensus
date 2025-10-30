@@ -9,7 +9,8 @@ import { SimulatorEvent } from '@consensus-simulator/simulator';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class EventViewer {
-  public readonly events = input<ReadonlyArray<SimulatorEvent<unknown, unknown, unknown>>>();
+  public readonly events =
+    input<ReadonlyArray<SimulatorEvent<unknown, unknown>>>();
 
   protected readonly JSON = JSON;
   protected trackByIdentity<T>(index: number, item: T): T {
