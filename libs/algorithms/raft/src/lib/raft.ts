@@ -9,7 +9,7 @@ import {
   NodeId,
 } from '@consensus-simulator/network';
 import { RaftMessagePayload } from './raft/payload';
-import { initialNodeState, NodeState } from './raft/state';
+import { initialNodeState, NodeState, NodeStateMode } from './raft/state';
 import { Log } from './raft/log';
 import { Timer } from '@consensus-simulator/clock';
 import { onAppendEntries } from './raft/message-handlers/append-entries';
@@ -39,7 +39,7 @@ export class RaftConsensusHandler<Event>
   private readonly messageHandlerActions: MessageHandlerActions<Event>;
   private readonly log = new Log<Event>();
   private nodeState: NodeState = initialNodeState();
-  private readonly nodeTimer: Timer<void>;
+  private readonly nodeTimer: Timer<NodeStateMode>;
   private readonly applyTimer: Timer<void>;
 
   private pendingClientRequests: PendingClientRequest[] = [];
@@ -59,41 +59,13 @@ export class RaftConsensusHandler<Event>
     );
     const timerSubRegistry =
       this.consensusHandlerActions.getTimerRegistry('raft');
-    this.nodeTimer = timerSubRegistry.register('nodeTimer', () => {
-      switch (this.nodeState.mode) {
-        case 'leader':
-          this.consensusHandlerActions.log('leader sending heartbeat');
-          onLeaderTimer(this.messageHandlerActions);
-          return;
-        case 'follower':
-          this.consensusHandlerActions.log('timeout on heartbeat from leader');
-          onFollowerTimer(this.messageHandlerActions);
-          return;
-        case 'candidate':
-          // todo
-          return;
-      }
-    });
-    this.applyTimer = timerSubRegistry.register('applyTimer', () => {
-      onBackgroundApplyTimer(this.messageHandlerActions);
-
-      const appliedIndex = this.log.getAppliedIndex();
-      const toRespond = this.pendingClientRequests.filter(
-        (request) => appliedIndex >= request.logIndex
-      );
-      const toRetain = this.pendingClientRequests.filter(
-        (request) => appliedIndex < request.logIndex
-      );
-
-      toRespond.forEach((pendingClientRequest: PendingClientRequest) =>
-        this.sendClientResponse(
-          pendingClientRequest.clientId,
-          pendingClientRequest.requestId,
-          true
-        )
-      );
-      this.pendingClientRequests = toRetain;
-    });
+    this.nodeTimer = timerSubRegistry.register(
+      'nodeTimer',
+      (param: NodeStateMode) => this.executeNodeTimer(param)
+    );
+    this.applyTimer = timerSubRegistry.register('applyTimer', () =>
+      this.executeApplyTimer()
+    );
     this.setupNodeTimer();
   }
 
@@ -167,21 +139,41 @@ export class RaftConsensusHandler<Event>
   private setupNodeTimer(): void {
     this.consensusHandlerActions.log('setup timer', this.nodeState);
     this.nodeTimer.cancelAll();
+    let delay: number;
     switch (this.nodeState.mode) {
       case 'follower':
-        this.nodeTimer.schedule(
-          randomInt(
-            this.config.followerTimeout.min,
-            this.config.followerTimeout.max
-          ),
-          undefined
+        delay = randomInt(
+          this.config.followerTimeout.min,
+          this.config.followerTimeout.max
         );
-        return;
+        break;
       case 'candidate':
         // todo
         return;
       case 'leader':
-        this.nodeTimer.schedule(this.config.leaderHeartbeatInterval, undefined);
+        delay = this.config.leaderHeartbeatInterval;
+        break;
+    }
+    this.nodeTimer.schedule(delay, this.nodeState.mode);
+  }
+
+  private executeNodeTimer(setupMode: NodeStateMode): void {
+    if (setupMode !== this.nodeState.mode) {
+      throw new Error(
+        `nodeTimer was set up with mode ${setupMode} but current mode is ${this.nodeState.mode}`
+      );
+    }
+    switch (this.nodeState.mode) {
+      case 'leader':
+        this.consensusHandlerActions.log('leader sending heartbeat');
+        onLeaderTimer(this.messageHandlerActions);
+        return;
+      case 'follower':
+        this.consensusHandlerActions.log('timeout on heartbeat from leader');
+        onFollowerTimer(this.messageHandlerActions);
+        return;
+      case 'candidate':
+        // todo
         return;
     }
   }
@@ -190,6 +182,27 @@ export class RaftConsensusHandler<Event>
     if (!this.applyTimer.anyWaiting()) {
       this.applyTimer.schedule(1, undefined);
     }
+  }
+
+  private executeApplyTimer(): void {
+    onBackgroundApplyTimer(this.messageHandlerActions);
+
+    const appliedIndex = this.log.getAppliedIndex();
+    const toRespond = this.pendingClientRequests.filter(
+      (request) => appliedIndex >= request.logIndex
+    );
+    const toRetain = this.pendingClientRequests.filter(
+      (request) => appliedIndex < request.logIndex
+    );
+
+    toRespond.forEach((pendingClientRequest: PendingClientRequest) =>
+      this.sendClientResponse(
+        pendingClientRequest.clientId,
+        pendingClientRequest.requestId,
+        true
+      )
+    );
+    this.pendingClientRequests = toRetain;
   }
 
   private sendClientResponse(
