@@ -36,11 +36,11 @@
       "@consensus-simulator/simulator": [
         "libs/simulator/src/index.ts"
       ],
-      "@consensus-simulator/state-machine": [
-        "libs/core/state-machine/src/index.ts"
-      ],
       "@consensus-simulator/state-machine-api": [
         "libs/core/state-machine-api/src/index.ts"
+      ],
+      "@consensus-simulator/finite-state-machine": [
+        "libs/state-machines/finite-state-machine/src/index.ts"
       ]
     }
   },

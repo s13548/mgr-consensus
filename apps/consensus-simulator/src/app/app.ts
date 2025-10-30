@@ -31,7 +31,7 @@ import { NodeStateMachineState } from './simulator-state.model';
 import {
   createFiniteStateMachine,
   StateMachineConfig,
-} from '@consensus-simulator/state-machine';
+} from '@consensus-simulator/finite-state-machine';
 
 const SIMULATION_STATE_SERVICE = new InjectionToken<
   SimulatorStateService<

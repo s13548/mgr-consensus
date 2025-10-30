@@ -5,7 +5,7 @@ import {
   output,
 } from '@angular/core';
 import { NodeStateMachineState } from '../simulator-state.model';
-import { StateMachineConfig } from '@consensus-simulator/state-machine';
+import { StateMachineConfig } from '@consensus-simulator/finite-state-machine';
 
 @Component({
   selector: 'app-state-machine-viewer',
