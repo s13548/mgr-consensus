@@ -4,8 +4,8 @@ import {
   input,
   output,
 } from '@angular/core';
-import { StateMachineConfig } from '@consensus-simulator/simulator';
 import { NodeStateMachineState } from '../simulator-state.model';
+import { StateMachineConfig } from '@consensus-simulator/state-machine';
 
 @Component({
   selector: 'app-state-machine-viewer',

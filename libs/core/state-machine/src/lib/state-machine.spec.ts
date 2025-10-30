@@ -1,4 +1,5 @@
-import { StateMachine, Transitions } from './state-machine';
+import { FiniteStateMachine } from './finite-state-machine';
+import { Transitions } from './transitions';
 
 describe('StateMachine', () => {
   it('should do basic transitions', () => {
@@ -15,15 +16,18 @@ describe('StateMachine', () => {
         TIMER: 'red',
       },
     };
-    const stateMachine = new StateMachine<State, Event>(transitions, 'red');
+    const stateMachine = new FiniteStateMachine<State, Event>(
+      transitions,
+      'red'
+    );
     expect(stateMachine.getCurrentState()).toBe('red');
-    stateMachine.send('TIMER');
+    stateMachine.apply('TIMER');
     expect(stateMachine.getCurrentState()).toBe('green');
-    stateMachine.send('TIMER');
+    stateMachine.apply('TIMER');
     expect(stateMachine.getCurrentState()).toBe('yellow');
-    stateMachine.send('TIMER');
+    stateMachine.apply('TIMER');
     expect(stateMachine.getCurrentState()).toBe('red');
-    stateMachine.send('NOT-DEFINED');
+    stateMachine.apply('NOT-DEFINED');
     expect(stateMachine.getCurrentState()).toBe('red');
   });
 });

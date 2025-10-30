@@ -7,13 +7,10 @@ import {
 import { ReadonlyClock, TimerSubRegistry } from '@consensus-simulator/clock';
 import { ConsensusHandlerFactory } from '@consensus-simulator/algorithm-api';
 import { SimulatorNode } from './node';
-import { StateMachineConfig } from './state-machine-config';
+import { StateMachineFactory } from '@consensus-simulator/state-machine-api';
 
-export class NetworkNodeFactoryImpl<
-  MessagePayload,
-  State extends PropertyKey,
-  Event extends PropertyKey
-> implements NetworkNodeFactory<MessagePayload>
+export class NetworkNodeFactoryImpl<MessagePayload, State, Event>
+  implements NetworkNodeFactory<MessagePayload>
 {
   private readonly nodes: SimulatorNode<MessagePayload, State, Event>[] = [];
 
@@ -24,7 +21,7 @@ export class NetworkNodeFactoryImpl<
       MessagePayload,
       Event
     >,
-    private readonly stateMachineConfig: StateMachineConfig<State, Event>
+    private readonly stateMachineFactory: StateMachineFactory<State, Event>
   ) {}
 
   public getNodes(): ReadonlyArray<
@@ -42,7 +39,7 @@ export class NetworkNodeFactoryImpl<
       this.timerSubRegistry.subRegistry(nodeId),
       networkNodeActions,
       this.consensusHandlerFactory,
-      this.stateMachineConfig,
+      this.stateMachineFactory,
       nodeId
     );
     this.nodes.push(node);

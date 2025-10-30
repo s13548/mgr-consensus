@@ -1,9 +1,12 @@
 import { getRecordKeys } from '@consensus-simulator/qol';
+import { StateMachine } from '@consensus-simulator/state-machine-api';
+import { Transitions } from './transitions';
 
-export class StateMachine<
+export class FiniteStateMachine<
   State extends PropertyKey,
   Event extends PropertyKey
-> {
+> implements StateMachine<State, Event>
+{
   private currentState: State;
 
   public constructor(
@@ -13,11 +16,11 @@ export class StateMachine<
     this.currentState = initialState;
   }
 
-  getCurrentState(): State {
+  public getCurrentState(): State {
     return this.currentState;
   }
 
-  getAvailableTransitions(): ReadonlyArray<Event> {
+  public getAvailableTransitions(): ReadonlyArray<Event> {
     const transitionsFromCurrent = this.transitions[this.currentState];
     if (!transitionsFromCurrent) {
       return [];
@@ -25,7 +28,7 @@ export class StateMachine<
     return getRecordKeys(transitionsFromCurrent);
   }
 
-  send(event: Event): boolean {
+  public apply(event: Event): boolean {
     const transitionsFromCurrent = this.transitions[this.currentState];
     if (!transitionsFromCurrent) {
       return false;
@@ -41,8 +44,3 @@ export class StateMachine<
     return true;
   }
 }
-
-export type Transitions<
-  State extends PropertyKey,
-  Event extends PropertyKey
-> = Readonly<Record<State, Readonly<Partial<Record<Event, State>>>>>;

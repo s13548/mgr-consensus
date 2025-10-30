@@ -1,9 +1,16 @@
 import { Simulator } from './simulator';
 import { fakeAsync, tick } from '@angular/core/testing';
-import { StateMachineConfig } from './state-machine-config';
-import { createRaft, RaftMessagePayload } from '@consensus-simulator/raft';
-import { NodeId } from '@consensus-simulator/network';
+import {
+  createRaft,
+  RaftConfig,
+  RaftMessagePayload,
+} from '@consensus-simulator/raft';
+import { NetworkNode, NodeId } from '@consensus-simulator/network';
 import { ClientRequest } from '@consensus-simulator/algorithm-api';
+import {
+  createFiniteStateMachine,
+  StateMachineConfig,
+} from '@consensus-simulator/state-machine';
 
 describe('simulator', () => {
   it('should work', fakeAsync(() => {
@@ -23,17 +30,19 @@ function createSimulator(): Simulator<
   StateMachineState,
   StateMachineEvent
 > {
-  return new Simulator(
-    createRaft<StateMachineEvent>(2),
-    stateMachineConfig,
-    5,
-    {
-      receiveMessage: (
-        from: NodeId,
-        payload: RaftMessagePayload<StateMachineEvent>
-      ) => handleClientMessage(from, payload),
-    }
-  );
+  const raft = createRaft<StateMachineEvent>(raftConfig);
+  const fsm = createFiniteStateMachine(stateMachineConfig);
+  const clientHandler: NetworkNode<RaftMessagePayload<StateMachineEvent>> = {
+    receiveMessage: (
+      from: NodeId,
+      payload: RaftMessagePayload<StateMachineEvent>
+    ) => handleClientMessage(from, payload),
+  };
+  return new Simulator<
+    RaftMessagePayload<StateMachineEvent>,
+    StateMachineState,
+    StateMachineEvent
+  >(raft, fsm, 5, clientHandler);
 }
 
 function handleClientMessage(
@@ -44,6 +53,12 @@ function handleClientMessage(
     `Client received message from ${from}: ${JSON.stringify(payload)}`
   );
 }
+
+const raftConfig: RaftConfig = {
+  batchSize: 2,
+  followerTimeout: { min: 150, max: 300 },
+  leaderHeartbeatInterval: 50,
+};
 
 type StateMachineEvent = 'evt1' | 'evt2';
 type StateMachineState = 'state1' | 'state2';

@@ -1,4 +1,4 @@
-import { Transitions } from '@consensus-simulator/state-machine';
+import { Transitions } from './transitions';
 
 export interface StateMachineConfig<
   State extends PropertyKey,

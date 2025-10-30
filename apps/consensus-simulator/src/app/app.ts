@@ -7,11 +7,7 @@ import {
   signal,
 } from '@angular/core';
 import { RouterModule } from '@angular/router';
-import {
-  Simulator,
-  SimulatorEvent,
-  StateMachineConfig,
-} from '@consensus-simulator/simulator';
+import { Simulator, SimulatorEvent } from '@consensus-simulator/simulator';
 import {
   createRaft,
   RaftConfig,
@@ -32,6 +28,10 @@ import { StateMachineViewer } from './state-machine-viewer/state-machine-viewer'
 import { SimulatorStateService } from './simulator-state.service';
 import { NodeSelector } from './node-selector/node-selector';
 import { NodeStateMachineState } from './simulator-state.model';
+import {
+  createFiniteStateMachine,
+  StateMachineConfig,
+} from '@consensus-simulator/state-machine';
 
 const SIMULATION_STATE_SERVICE = new InjectionToken<
   SimulatorStateService<
@@ -164,6 +164,7 @@ export class App {
     const simulator = doWithErrorHandling(
       () => {
         const raft = createRaft<StateMachineEvent>(raftConfig);
+        const fsm = createFiniteStateMachine(stateMachineConfig);
         const clientHandler: NetworkNode<
           RaftMessagePayload<StateMachineEvent>
         > = {
@@ -176,7 +177,7 @@ export class App {
           RaftMessagePayload<StateMachineEvent>,
           StateMachineState,
           StateMachineEvent
-        >(raft, stateMachineConfig, 5, clientHandler);
+        >(raft, fsm, 5, clientHandler);
       },
       (err) => this.onError(err)
     );

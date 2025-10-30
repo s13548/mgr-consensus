@@ -5,16 +5,13 @@ import {
   SimulatorNodeId,
 } from '@consensus-simulator/network';
 import { ReadonlyClock, TimerSubRegistry } from '@consensus-simulator/clock';
-import { StateMachine } from '@consensus-simulator/state-machine';
+import { StateMachine } from '@consensus-simulator/state-machine-api';
 import { Observable, ReplaySubject } from 'rxjs';
 import { stringify } from '@consensus-simulator/qol';
 import { ConsensusHandlerEvent } from './events';
 
-export class ConsensusHandlerActionsImpl<
-  MessagePayload,
-  State extends PropertyKey,
-  Event extends PropertyKey
-> implements ConsensusHandlerActions<MessagePayload, Event>
+export class ConsensusHandlerActionsImpl<MessagePayload, State, Event>
+  implements ConsensusHandlerActions<MessagePayload, Event>
 {
   private readonly eventsSubject = new ReplaySubject<
     ConsensusHandlerEvent<State, Event>
@@ -45,7 +42,7 @@ export class ConsensusHandlerActionsImpl<
 
   public applyEvent(event: Event): void {
     const oldState = this.stateMachine.getCurrentState();
-    const transitioned = this.stateMachine.send(event);
+    const transitioned = this.stateMachine.apply(event);
     if (transitioned) {
       this.triggerStateMachineTransitionEvent(oldState);
     }

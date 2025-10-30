@@ -1,4 +1,3 @@
-import { StateMachine } from '@consensus-simulator/state-machine';
 import {
   NetworkNode,
   NetworkNodeActions,
@@ -12,15 +11,15 @@ import {
 import { ReadonlyClock, TimerSubRegistry } from '@consensus-simulator/clock';
 
 import { ConsensusHandlerActionsImpl } from './consensus-handler-actions';
-import { StateMachineConfig } from './state-machine-config';
 import { Observable } from 'rxjs';
 import { ConsensusHandlerEvent } from './events';
+import {
+  StateMachine,
+  StateMachineFactory,
+} from '@consensus-simulator/state-machine-api';
 
-export class SimulatorNode<
-  MessagePayload,
-  State extends PropertyKey,
-  Event extends PropertyKey
-> implements NetworkNode<MessagePayload>
+export class SimulatorNode<MessagePayload, State, Event>
+  implements NetworkNode<MessagePayload>
 {
   private readonly stateMachine: StateMachine<State, Event>;
   private readonly consensusHandlerActions: ConsensusHandlerActionsImpl<
@@ -35,13 +34,10 @@ export class SimulatorNode<
     timerSubRegistry: TimerSubRegistry,
     networkNodeActions: NetworkNodeActions<MessagePayload>,
     consensusHandlerFactory: ConsensusHandlerFactory<MessagePayload, Event>,
-    stateMachineConfig: StateMachineConfig<State, Event>,
+    stateMachineFactory: StateMachineFactory<State, Event>,
     nodeId: SimulatorNodeId
   ) {
-    this.stateMachine = new StateMachine<State, Event>(
-      stateMachineConfig.transitions,
-      stateMachineConfig.initialState
-    );
+    this.stateMachine = stateMachineFactory.create();
     this.consensusHandlerActions = new ConsensusHandlerActionsImpl<
       MessagePayload,
       State,
