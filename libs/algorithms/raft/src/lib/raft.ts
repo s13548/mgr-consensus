@@ -172,7 +172,7 @@ export class RaftConsensusHandler<Event>
         this.nodeTimer.schedule(
           randomInt(
             this.config.followerTimeout.min,
-            this.config.followerTimeout.min
+            this.config.followerTimeout.max
           ),
           undefined
         );
