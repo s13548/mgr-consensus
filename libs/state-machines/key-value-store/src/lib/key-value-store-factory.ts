@@ -5,7 +5,9 @@ import {
 import { KeyValueCommand, KeyValueState } from './model';
 import { KeyValueStore } from './key-value-store';
 
-export function createKeyValueStore(initialState: KeyValueState) {
+export function createKeyValueStore(
+  initialState: KeyValueState
+): StateMachineFactory<KeyValueState, KeyValueCommand> {
   return new KeyValueStoreFactory(initialState);
 }
 
