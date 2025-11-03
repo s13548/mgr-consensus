@@ -30,13 +30,18 @@ import { NodeSelector } from './node-selector/node-selector';
 import { NodeStateMachineState } from './simulator-state.model';
 import {
   createFiniteStateMachine,
-  StateMachineConfig,
+  FiniteStateMachineConfig,
 } from '@consensus-simulator/finite-state-machine';
+import {
+  createKeyValueStore,
+  KeyValueCommand,
+  KeyValueState,
+} from '../../../../libs/state-machines/key-value-store/src';
 
 const SIMULATION_STATE_SERVICE = new InjectionToken<
   SimulatorStateService<
-    RaftMessagePayload<StateMachineEvent>,
-    StateMachineState
+    RaftMessagePayload<KeyValueCommand>,
+    KeyValueState
   >
 >('SIMULATION_STATE_SERVICE');
 
@@ -62,7 +67,7 @@ export class App {
     this.simulatorStateService.getNodeIds()
   );
   protected readonly selectedNodeEventLog = computed<
-    ReadonlyArray<SimulatorEvent<unknown, StateMachineState>>
+    ReadonlyArray<SimulatorEvent<unknown, unknown>>
   >(() => {
     const selectedNodeId = this.selectedNodeId();
     if (!selectedNodeId) {
@@ -71,7 +76,7 @@ export class App {
     return this.simulatorStateService.getNodeEventLog(selectedNodeId);
   });
   protected readonly selectedNodeStateMachineState =
-    computed<NodeStateMachineState<StateMachineState> | null>(() => {
+    computed<NodeStateMachineState<unknown> | null>(() => {
       const selectedNodeId = this.selectedNodeId();
       if (!selectedNodeId) {
         return null;
@@ -87,9 +92,9 @@ export class App {
   protected readonly keepRunning = signal(false);
 
   private readonly simulator = signal<Simulator<
-    RaftMessagePayload<StateMachineEvent>,
-    StateMachineState,
-    StateMachineEvent
+    RaftMessagePayload<KeyValueCommand>,
+    KeyValueState,
+    KeyValueCommand
   > | null>(null);
 
   private clientRequestNo = 0;
@@ -136,14 +141,14 @@ export class App {
 
   protected sendClientRequest(
     nodeId: SimulatorNodeId,
-    stateMachineEvent: StateMachineEvent
+    requestPayload: KeyValueCommand
   ): void {
     const simulator = this.simulator();
     doWithErrorHandling(
       () => {
-        const msg: ClientRequest<StateMachineEvent> = {
+        const msg: ClientRequest<KeyValueCommand> = {
           type: 'ClientRequest',
-          event: stateMachineEvent,
+          event: requestPayload,
           requestId: `req-${++this.clientRequestNo}`,
         };
         simulator?.sendClientMessage(nodeId, msg);
@@ -159,20 +164,20 @@ export class App {
   protected createSimulator(): void {
     const simulator = doWithErrorHandling(
       () => {
-        const raft = createRaft<StateMachineEvent>(raftConfig);
-        const fsm = createFiniteStateMachine(stateMachineConfig);
+        const raft = createRaft<KeyValueCommand>(raftConfig);
+        const fsm = createKeyValueStore({a: 34});
         const clientHandler: NetworkNode<
-          RaftMessagePayload<StateMachineEvent>
+          RaftMessagePayload<KeyValueCommand>
         > = {
           receiveMessage: (
             from: NodeId,
-            payload: RaftMessagePayload<StateMachineEvent>
+            payload: RaftMessagePayload<KeyValueCommand>
           ) => this.handleClientMessage(from, payload),
         };
         return new Simulator<
-          RaftMessagePayload<StateMachineEvent>,
-          StateMachineState,
-          StateMachineEvent
+          RaftMessagePayload<KeyValueCommand>,
+          KeyValueState,
+          KeyValueCommand
         >(raft, fsm, 5, clientHandler);
       },
       (err) => this.onError(err)
@@ -185,7 +190,7 @@ export class App {
 
   private handleClientMessage(
     from: NodeId,
-    payload: RaftMessagePayload<StateMachineEvent>
+    payload: RaftMessagePayload<unknown>
   ): void {
     console.log(
       `Client received message from ${from}: ${JSON.stringify(payload)}`
@@ -200,6 +205,7 @@ export class App {
   protected readonly JSON = JSON;
   protected readonly isSimulatorNodeId = isSimulatorNodeId;
   protected readonly stateMachineConfig = stateMachineConfig;
+  protected readonly parseInt = Number.parseInt;
 }
 
 const raftConfig: RaftConfig = {
@@ -211,7 +217,7 @@ const raftConfig: RaftConfig = {
 type StateMachineEvent = 'evt1' | 'evt2';
 type StateMachineState = 'state1' | 'state2';
 
-const stateMachineConfig: StateMachineConfig<
+const stateMachineConfig: FiniteStateMachineConfig<
   StateMachineState,
   StateMachineEvent
 > = {

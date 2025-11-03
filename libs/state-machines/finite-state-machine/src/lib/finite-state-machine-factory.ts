@@ -3,12 +3,14 @@ import {
   StateMachineFactory,
 } from '@consensus-simulator/state-machine-api';
 import { FiniteStateMachine } from './finite-state-machine';
-import { StateMachineConfig } from './config';
+import { FiniteStateMachineConfig } from './config';
 
 export function createFiniteStateMachine<
   State extends PropertyKey,
   Event extends PropertyKey
->(config: StateMachineConfig<State, Event>): StateMachineFactory<State, Event> {
+>(
+  config: FiniteStateMachineConfig<State, Event>
+): StateMachineFactory<State, Event> {
   return new FiniteStateMachineFactoryImpl(config);
 }
 
@@ -17,7 +19,9 @@ class FiniteStateMachineFactoryImpl<
   Event extends PropertyKey
 > implements StateMachineFactory<State, Event>
 {
-  constructor(private readonly config: StateMachineConfig<State, Event>) {}
+  constructor(
+    private readonly config: FiniteStateMachineConfig<State, Event>
+  ) {}
 
   public create(): StateMachine<State, Event> {
     return new FiniteStateMachine(

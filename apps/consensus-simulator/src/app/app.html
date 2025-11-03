@@ -26,9 +26,13 @@
         @if (selectedNodeIdValue && isSimulatorNodeId(selectedNodeIdValue)) {
           <div>
             <h3>State</h3>
-            <app-state-machine-viewer [config]="stateMachineConfig"
-                                      [nodeStateMachineState]="selectedNodeStateMachineState()"
-                                      (transition)="sendClientRequest(selectedNodeIdValue, $event)"></app-state-machine-viewer>
+            {{JSON.stringify(selectedNodeStateMachineState())}}
+            <input #varName type="text"/>
+            <input #varValue type="number"/>
+            <button (click)="sendClientRequest(selectedNodeIdValue, {type: 'set', key: varName.value, value: parseInt(varValue.value)})">send</button>
+            <!-- [nodeStateMachineState]="selectedNodeStateMachineState()" -->
+            <!-- (transition)="sendClientRequest(selectedNodeIdValue, $event)" -->
+            <app-state-machine-viewer [config]="stateMachineConfig"><!-- FIXME --></app-state-machine-viewer>
           </div>
         }
         <div>

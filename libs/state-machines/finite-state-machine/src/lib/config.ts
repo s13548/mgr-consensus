@@ -1,6 +1,6 @@
 import { Transitions } from './transitions';
 
-export interface StateMachineConfig<
+export interface FiniteStateMachineConfig<
   State extends PropertyKey,
   Event extends PropertyKey
 > {

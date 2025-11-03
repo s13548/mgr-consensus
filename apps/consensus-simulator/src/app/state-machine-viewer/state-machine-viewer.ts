@@ -8,7 +8,7 @@ import {
 import { NodeStateMachineState } from '../simulator-state.model';
 import {
   findAvailableTransitions,
-  StateMachineConfig,
+  FiniteStateMachineConfig,
 } from '@consensus-simulator/finite-state-machine';
 
 @Component({
@@ -23,7 +23,7 @@ export class StateMachineViewer<
   StateMachineEvent extends PropertyKey
 > {
   public readonly config =
-    input<StateMachineConfig<StateMachineState, StateMachineEvent>>();
+    input<FiniteStateMachineConfig<StateMachineState, StateMachineEvent>>();
   public readonly nodeStateMachineState =
     input<NodeStateMachineState<StateMachineState> | null>();
   public readonly transition = output<StateMachineEvent>();
