@@ -10,42 +10,29 @@
     "importHelpers": true,
     "target": "es2015",
     "module": "esnext",
-    "lib": [
-      "es2020",
-      "dom"
-    ],
+    "lib": ["es2020", "dom"],
     "skipLibCheck": true,
     "skipDefaultLibCheck": true,
     "baseUrl": ".",
     "paths": {
-      "@consensus-simulator/algorithm-api": [
+      "@consensus-simulator/core/algorithm-api": [
         "libs/core/algorithm-api/src/index.ts"
       ],
-      "@consensus-simulator/clock": [
-        "libs/core/clock/src/index.ts"
-      ],
-      "@consensus-simulator/network": [
-        "libs/core/network/src/index.ts"
-      ],
-      "@consensus-simulator/qol": [
-        "libs/core/qol/src/index.ts"
-      ],
-      "@consensus-simulator/raft": [
-        "libs/algorithms/raft/src/index.ts"
-      ],
-      "@consensus-simulator/simulator": [
-        "libs/simulator/src/index.ts"
-      ],
-      "@consensus-simulator/state-machine-api": [
+      "@consensus-simulator/core/clock": ["libs/core/clock/src/index.ts"],
+      "@consensus-simulator/core/network": ["libs/core/network/src/index.ts"],
+      "@consensus-simulator/core/qol": ["libs/core/qol/src/index.ts"],
+      "@consensus-simulator/algorithms/raft": ["libs/algorithms/raft/src/index.ts"],
+      "@consensus-simulator/simulator": ["libs/simulator/src/index.ts"],
+      "@consensus-simulator/core/state-machine-api": [
         "libs/core/state-machine-api/src/index.ts"
       ],
-      "@consensus-simulator/finite-state-machine": [
+      "@consensus-simulator/state-machines/finite-state-machine": [
         "libs/state-machines/finite-state-machine/src/index.ts"
+      ],
+      "@consensus-simulator/state-machines/key-value-store": [
+        "libs/state-machines/key-value-store/src/index.ts"
       ]
     }
   },
-  "exclude": [
-    "node_modules",
-    "tmp"
-  ]
+  "exclude": ["node_modules", "tmp"]
 }

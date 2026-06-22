@@ -1,7 +1,7 @@
 import {
   StateMachine,
   StateMachineFactory,
-} from '@consensus-simulator/state-machine-api';
+} from '@consensus-simulator/core/state-machine-api';
 import { KeyValueCommand, KeyValueState } from './model';
 import { KeyValueStore } from './key-value-store';
 

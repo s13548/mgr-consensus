@@ -2,8 +2,8 @@ import {
   ConsensusHandler,
   ConsensusHandlerActions,
   ConsensusHandlerFactory,
-} from '@consensus-simulator/algorithm-api';
-import { NodeId } from '@consensus-simulator/network';
+} from '@consensus-simulator/core/algorithm-api';
+import { NodeId } from '@consensus-simulator/core/network';
 
 export function createDummyConsensusHandler<Event>(): ConsensusHandlerFactory<
   DummyPayload,

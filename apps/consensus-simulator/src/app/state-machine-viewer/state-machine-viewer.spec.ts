@@ -3,8 +3,8 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { StateMachineViewer } from './state-machine-viewer';
 
 describe('StateMachineViewer', () => {
-  let component: StateMachineViewer;
-  let fixture: ComponentFixture<StateMachineViewer>;
+  let component: StateMachineViewer<PropertyKey, PropertyKey>;
+  let fixture: ComponentFixture<StateMachineViewer<PropertyKey, PropertyKey>>;
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({

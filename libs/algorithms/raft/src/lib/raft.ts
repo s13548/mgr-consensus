@@ -1,17 +1,17 @@
 import {
   ClientResponse,
   ConsensusHandler,
-} from '@consensus-simulator/algorithm-api';
+} from '@consensus-simulator/core/algorithm-api';
 import {
   ClientNodeId,
   isClientNodeId,
   isSimulatorNodeId,
   NodeId,
-} from '@consensus-simulator/network';
+} from '@consensus-simulator/core/network';
 import { RaftMessagePayload } from './raft/payload';
 import { initialNodeState, NodeState, NodeStateMode } from './raft/state';
 import { Log } from './raft/log';
-import { Timer } from '@consensus-simulator/clock';
+import { Timer } from '@consensus-simulator/core/clock';
 import { onAppendEntries } from './raft/message-handlers/append-entries';
 import {
   createMessageHandlerActions,
@@ -25,7 +25,7 @@ import { onLeaderTimer } from './raft/timers/leader-timer';
 import { onAppendEntriesResponse } from './raft/message-handlers/append-entries-response';
 import { onBackgroundApplyTimer } from './raft/timers/background-apply-timer';
 import { RaftConfig } from './raft-config';
-import { randomInt } from '@consensus-simulator/qol';
+import { randomInt } from '@consensus-simulator/core/qol';
 
 type PendingClientRequest = {
   readonly clientId: ClientNodeId;

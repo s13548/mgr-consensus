@@ -1,5 +1,5 @@
-import { NodeId, SimulatorNodeId } from '@consensus-simulator/network';
-import { ImmutablePartialRecord } from '@consensus-simulator/qol';
+import { NodeId, SimulatorNodeId } from '@consensus-simulator/core/network';
+import { ImmutablePartialRecord } from '@consensus-simulator/core/qol';
 
 export function initialNodeState(): NodeState {
   return {

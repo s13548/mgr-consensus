@@ -4,13 +4,13 @@ import {
   createRaft,
   RaftConfig,
   RaftMessagePayload,
-} from '@consensus-simulator/raft';
-import { NetworkNode, NodeId } from '@consensus-simulator/network';
-import { ClientRequest } from '@consensus-simulator/algorithm-api';
+} from '@consensus-simulator/algorithms/raft';
+import { NetworkNode, NodeId } from '@consensus-simulator/core/network';
+import { ClientRequest } from '@consensus-simulator/core/algorithm-api';
 import {
   createFiniteStateMachine,
-  StateMachineConfig,
-} from '@consensus-simulator/state-machine';
+  FiniteStateMachineConfig,
+} from '@consensus-simulator/state-machines/finite-state-machine';
 
 describe('simulator', () => {
   it('should work', fakeAsync(() => {
@@ -63,7 +63,7 @@ const raftConfig: RaftConfig = {
 type StateMachineEvent = 'evt1' | 'evt2';
 type StateMachineState = 'state1' | 'state2';
 
-const stateMachineConfig: StateMachineConfig<
+const stateMachineConfig: FiniteStateMachineConfig<
   StateMachineState,
   StateMachineEvent
 > = {

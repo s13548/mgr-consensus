@@ -1,4 +1,4 @@
-import { ClientMessagePayload } from '@consensus-simulator/algorithm-api';
+import { ClientMessagePayload } from '@consensus-simulator/core/algorithm-api';
 
 export type RequestVote = {
   readonly type: 'RequestVote';

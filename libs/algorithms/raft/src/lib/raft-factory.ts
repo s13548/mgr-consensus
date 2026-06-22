@@ -2,7 +2,7 @@ import {
   ConsensusHandler,
   ConsensusHandlerActions,
   ConsensusHandlerFactory,
-} from '@consensus-simulator/algorithm-api';
+} from '@consensus-simulator/core/algorithm-api';
 import { RaftMessagePayload } from './raft/payload';
 import { RaftConsensusHandler } from './raft';
 import { RaftConfig } from './raft-config';

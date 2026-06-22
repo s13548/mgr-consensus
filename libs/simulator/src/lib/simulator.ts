@@ -4,23 +4,23 @@ import {
   NetworkEvent,
   NetworkNode,
   SimulatorNodeId,
-} from '@consensus-simulator/network';
+} from '@consensus-simulator/core/network';
 import {
   Clock,
   createClock,
   TickEvent,
   TicksToRun,
   TimerRegistry,
-} from '@consensus-simulator/clock';
-import { createArray } from '@consensus-simulator/qol';
+} from '@consensus-simulator/core/clock';
+import { createArray } from '@consensus-simulator/core/qol';
 import { NetworkNodeFactoryImpl } from './network-node-factory';
 import {
   ClientMessagePayload,
   ConsensusHandlerFactory,
-} from '@consensus-simulator/algorithm-api';
+} from '@consensus-simulator/core/algorithm-api';
 import { merge, Observable } from 'rxjs';
 import { SimulatorNodeEvent } from './node';
-import { StateMachineFactory } from '@consensus-simulator/state-machine-api';
+import { StateMachineFactory } from '@consensus-simulator/core/state-machine-api';
 
 type SimulatorMessagePayload<MessagePayload, StateMachineEvent> =
   | MessagePayload

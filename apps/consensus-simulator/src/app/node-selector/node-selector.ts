@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
-import { NodeId } from '@consensus-simulator/network';
+import { NodeId } from '@consensus-simulator/core/network';
 
 @Component({
   selector: 'app-node-selector',

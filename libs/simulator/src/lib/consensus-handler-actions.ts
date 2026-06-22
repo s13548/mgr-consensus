@@ -1,13 +1,16 @@
-import { ConsensusHandlerActions } from '@consensus-simulator/algorithm-api';
+import { ConsensusHandlerActions } from '@consensus-simulator/core/algorithm-api';
 import {
   NetworkNodeActions,
   NodeId,
   SimulatorNodeId,
-} from '@consensus-simulator/network';
-import { ReadonlyClock, TimerSubRegistry } from '@consensus-simulator/clock';
-import { StateMachine } from '@consensus-simulator/state-machine-api';
+} from '@consensus-simulator/core/network';
+import {
+  ReadonlyClock,
+  TimerSubRegistry,
+} from '@consensus-simulator/core/clock';
+import { StateMachine } from '@consensus-simulator/core/state-machine-api';
 import { Observable, ReplaySubject } from 'rxjs';
-import { stringify } from '@consensus-simulator/qol';
+import { stringify } from '@consensus-simulator/core/qol';
 import { ConsensusHandlerEvent } from './events';
 
 export class ConsensusHandlerActionsImpl<MessagePayload, State, Event>
@@ -56,8 +59,7 @@ export class ConsensusHandlerActionsImpl<MessagePayload, State, Event>
     return this.timerSubRegistry.subRegistry(id);
   }
 
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  public log(...data: any[]): void {
+  public log(...data: unknown[]): void {
     this.eventsSubject.next({
       type: 'node-log',
       nodeId: this.nodeId,

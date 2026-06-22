@@ -12,17 +12,17 @@ import {
   createRaft,
   RaftConfig,
   RaftMessagePayload,
-} from '@consensus-simulator/raft';
-import { toObservable } from '@angular/core/rxjs-interop';
+} from '@consensus-simulator/algorithms/raft';
+import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { mergeMap, of } from 'rxjs';
 import {
   isSimulatorNodeId,
   NetworkNode,
   NodeId,
   SimulatorNodeId,
-} from '@consensus-simulator/network';
-import { doWithErrorHandling } from '@consensus-simulator/qol';
-import { ClientRequest } from '@consensus-simulator/algorithm-api';
+} from '@consensus-simulator/core/network';
+import { doWithErrorHandling } from '@consensus-simulator/core/qol';
+import { ClientRequest } from '@consensus-simulator/core/algorithm-api';
 import { EventViewer } from './event-viewer/event-viewer';
 import { StateMachineViewer } from './state-machine-viewer/state-machine-viewer';
 import { SimulatorStateService } from './simulator-state.service';
@@ -31,12 +31,12 @@ import { NodeStateMachineState } from './simulator-state.model';
 import {
   createFiniteStateMachine,
   FiniteStateMachineConfig,
-} from '@consensus-simulator/finite-state-machine';
+} from '@consensus-simulator/state-machines/finite-state-machine';
 import {
   createKeyValueStore,
   KeyValueCommand,
   KeyValueState,
-} from '../../../../libs/state-machines/key-value-store/src';
+} from '@consensus-simulator/state-machines/key-value-store';
 
 const SIMULATION_STATE_SERVICE = new InjectionToken<
   SimulatorStateService<
@@ -101,7 +101,10 @@ export class App {
 
   constructor() {
     toObservable(this.simulator)
-      .pipe(mergeMap((simulator) => (simulator ? simulator.getEvents() : of())))
+      .pipe(
+        takeUntilDestroyed(),
+        mergeMap((simulator) => (simulator ? simulator.getEvents() : of()))
+      )
       .subscribe((event) => this.simulatorStateService.onEvent(event));
   }
 

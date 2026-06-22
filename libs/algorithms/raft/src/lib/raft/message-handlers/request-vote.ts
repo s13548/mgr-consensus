@@ -1,4 +1,4 @@
-import { SimulatorNodeId } from '@consensus-simulator/network';
+import { SimulatorNodeId } from '@consensus-simulator/core/network';
 import { RequestVote } from '../payload';
 import { MessageHandlerActions } from '../message-handler-actions';
 

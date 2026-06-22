@@ -1,4 +1,4 @@
-import { StateMachine } from '@consensus-simulator/state-machine-api';
+import { StateMachine } from '@consensus-simulator/core/state-machine-api';
 import { KeyValueCommand, KeyValueState } from './model';
 
 export class KeyValueStore

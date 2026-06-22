@@ -1,4 +1,4 @@
-import { getRecordKeys } from '@consensus-simulator/qol';
+import { getRecordKeys } from '@consensus-simulator/core/qol';
 
 export type Transitions<
   State extends PropertyKey,

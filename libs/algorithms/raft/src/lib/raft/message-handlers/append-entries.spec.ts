@@ -1,4 +1,4 @@
-import { SimulatorNodeId } from '@consensus-simulator/network';
+import { SimulatorNodeId } from '@consensus-simulator/core/network';
 import { MessageHandlerActions } from '../message-handler-actions';
 import { onAppendEntries } from './append-entries';
 import { AppendEntries } from '../payload';

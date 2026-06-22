@@ -1,8 +1,8 @@
-import { SimulatorNodeId } from '@consensus-simulator/network';
+import { SimulatorNodeId } from '@consensus-simulator/core/network';
 import { AppendEntriesResponse } from '../payload';
 import { MessageHandlerActions } from '../message-handler-actions';
 import { LeaderNodeState } from '../state';
-import { recordGetOrDefault } from '@consensus-simulator/qol';
+import { recordGetOrDefault } from '@consensus-simulator/core/qol';
 
 export function onAppendEntriesResponse<Event>(
   from: SimulatorNodeId,

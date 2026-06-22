@@ -8,7 +8,7 @@ import {
   ReadonlyClock,
   Timer,
   TimerSubRegistry,
-} from '@consensus-simulator/clock';
+} from '@consensus-simulator/core/clock';
 import { Observable, ReplaySubject } from 'rxjs';
 
 export class Network<MessagePayload> {

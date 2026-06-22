@@ -1,6 +1,6 @@
 import { AppendEntries, LogEntry } from '../payload';
 import { MessageHandlerActions } from '../message-handler-actions';
-import { SimulatorNodeId } from '@consensus-simulator/network';
+import { SimulatorNodeId } from '@consensus-simulator/core/network';
 import { NodeState } from '../state';
 
 export function onAppendEntries<Event>(

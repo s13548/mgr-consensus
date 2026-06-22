@@ -3,11 +3,11 @@ import {
   ConsensusHandlerStateMachineTransitionEvent,
   SimulatorEvent,
 } from '@consensus-simulator/simulator';
-import { NodeId } from '@consensus-simulator/network';
+import { NodeId } from '@consensus-simulator/core/network';
 import {
   getRecordKeys,
   ImmutablePartialRecord,
-} from '@consensus-simulator/qol';
+} from '@consensus-simulator/core/qol';
 import { NodeStateMachineState } from './simulator-state.model';
 
 @Injectable()

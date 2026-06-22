@@ -1,5 +1,5 @@
-import { NodeId, SimulatorNodeId } from '@consensus-simulator/network';
-import { TimerSubRegistry } from '@consensus-simulator/clock';
+import { NodeId, SimulatorNodeId } from '@consensus-simulator/core/network';
+import { TimerSubRegistry } from '@consensus-simulator/core/clock';
 
 export interface ConsensusHandlerFactory<MessagePayload, Event> {
   readonly create: (
@@ -13,8 +13,7 @@ export interface ConsensusHandlerActions<MessagePayload, Event> {
   readonly applyEvent: (event: Event) => void;
   readonly getAllNodes: () => ReadonlyArray<SimulatorNodeId>;
   readonly getTimerRegistry: (id: string) => TimerSubRegistry;
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  readonly log: (...data: any[]) => void;
+  readonly log: (...data: unknown[]) => void;
 }
 
 export interface ConsensusHandler<MessagePayload> {

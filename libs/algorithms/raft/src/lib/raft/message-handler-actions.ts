@@ -1,4 +1,4 @@
-import { SimulatorNodeId } from '@consensus-simulator/network';
+import { SimulatorNodeId } from '@consensus-simulator/core/network';
 import { Log, LogEntry } from './log';
 import { NodeState } from './state';
 import {
@@ -8,8 +8,8 @@ import {
   RequestVote,
   RequestVoteResponse,
 } from './payload';
-import { ConsensusHandlerActions } from '@consensus-simulator/algorithm-api';
-import { recordGetOrDefault } from '@consensus-simulator/qol';
+import { ConsensusHandlerActions } from '@consensus-simulator/core/algorithm-api';
+import { recordGetOrDefault } from '@consensus-simulator/core/qol';
 
 export type RaftConsensusHandlerActions<Event> = ConsensusHandlerActions<
   RaftMessagePayload<Event>,

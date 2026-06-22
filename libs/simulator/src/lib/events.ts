@@ -1,4 +1,4 @@
-import { SimulatorNodeId } from '@consensus-simulator/network';
+import { SimulatorNodeId } from '@consensus-simulator/core/network';
 
 export type ConsensusHandlerEvent<State> =
   | ConsensusHandlerLogEvent

@@ -3,12 +3,15 @@ import {
   NetworkNodeActions,
   NodeId,
   SimulatorNodeId,
-} from '@consensus-simulator/network';
+} from '@consensus-simulator/core/network';
 import {
   ConsensusHandler,
   ConsensusHandlerFactory,
-} from '@consensus-simulator/algorithm-api';
-import { ReadonlyClock, TimerSubRegistry } from '@consensus-simulator/clock';
+} from '@consensus-simulator/core/algorithm-api';
+import {
+  ReadonlyClock,
+  TimerSubRegistry,
+} from '@consensus-simulator/core/clock';
 
 import { ConsensusHandlerActionsImpl } from './consensus-handler-actions';
 import { Observable } from 'rxjs';
@@ -16,7 +19,7 @@ import { ConsensusHandlerEvent } from './events';
 import {
   StateMachine,
   StateMachineFactory,
-} from '@consensus-simulator/state-machine-api';
+} from '@consensus-simulator/core/state-machine-api';
 
 export class SimulatorNode<MessagePayload, State, Event>
   implements NetworkNode<MessagePayload>
