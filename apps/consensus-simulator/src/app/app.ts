@@ -2,124 +2,66 @@ import {
   ChangeDetectionStrategy,
   Component,
   computed,
-  inject,
-  InjectionToken,
+  input,
+  output,
   signal,
+  Type,
+  viewChild,
 } from '@angular/core';
 import { RouterModule } from '@angular/router';
-import { Simulator, SimulatorEvent } from '@consensus-simulator/simulator';
+import { Simulator } from '@consensus-simulator/simulator';
 import {
   createRaft,
   RaftConfig,
   RaftMessagePayload,
 } from '@consensus-simulator/algorithms/raft';
-import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
-import { mergeMap, of } from 'rxjs';
-import {
-  isSimulatorNodeId,
-  NetworkNode,
-  NodeId,
-  SimulatorNodeId,
-} from '@consensus-simulator/core/network';
+import { NetworkNode, NodeId } from '@consensus-simulator/core/network';
 import { doWithErrorHandling } from '@consensus-simulator/core/qol';
-import { ClientRequest } from '@consensus-simulator/core/algorithm-api';
-import { EventViewer } from './event-viewer/event-viewer';
-import { StateMachineViewer } from './state-machine-viewer/state-machine-viewer';
-import { SimulatorStateService } from './simulator-state.service';
-import { NodeSelector } from './node-selector/node-selector';
-import { NodeStateMachineState } from './simulator-state.model';
-import {
-  createFiniteStateMachine,
-  FiniteStateMachineConfig,
-} from '@consensus-simulator/state-machines/finite-state-machine';
+import { FiniteStateMachineConfig } from '@consensus-simulator/state-machines/finite-state-machine';
 import {
   createKeyValueStore,
   KeyValueCommand,
   KeyValueState,
 } from '@consensus-simulator/state-machines/key-value-store';
-
-const SIMULATION_STATE_SERVICE = new InjectionToken<
-  SimulatorStateService<
-    RaftMessagePayload<KeyValueCommand>,
-    KeyValueState
-  >
->('SIMULATION_STATE_SERVICE');
+import { SimulationViewerComponent } from './simulation-viewer/simulation-viewer.component';
+import { StateMachineViewer } from './simulation-viewer/state-machine-viewer.interface';
+import { NodeStateMachineState } from './simulation-viewer/simulator-state.model';
 
 @Component({
-  imports: [RouterModule, EventViewer, StateMachineViewer, NodeSelector],
+  imports: [RouterModule, SimulationViewerComponent],
   selector: 'app-root',
   templateUrl: './app.html',
   styleUrl: './app.scss',
   standalone: true,
-  providers: [
-    {
-      provide: SIMULATION_STATE_SERVICE,
-      useValue: new SimulatorStateService(),
-    },
-  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class App {
-  private readonly simulatorStateService = inject(SIMULATION_STATE_SERVICE);
-  protected readonly selectedNodeId = signal<NodeId | null>(null);
+  private readonly simulationViewer = viewChild.required(
+    SimulationViewerComponent
+  );
   protected readonly errors = signal<ReadonlyArray<Error>>([]);
-  protected readonly nodeIds = computed<ReadonlyArray<NodeId>>(() =>
-    this.simulatorStateService.getNodeIds()
-  );
-  protected readonly selectedNodeEventLog = computed<
-    ReadonlyArray<SimulatorEvent<unknown, unknown>>
-  >(() => {
-    const selectedNodeId = this.selectedNodeId();
-    if (!selectedNodeId) {
-      return [];
-    }
-    return this.simulatorStateService.getNodeEventLog(selectedNodeId);
-  });
-  protected readonly selectedNodeStateMachineState =
-    computed<NodeStateMachineState<unknown> | null>(() => {
-      const selectedNodeId = this.selectedNodeId();
-      if (!selectedNodeId) {
-        return null;
-      }
-      return this.simulatorStateService.getNodeStateMachineState(
-        selectedNodeId
-      );
-    });
-  protected readonly lastTick = computed<number | null>(() =>
-    this.simulatorStateService.getLastTick()
-  );
-
   protected readonly keepRunning = signal(false);
-
-  private readonly simulator = signal<Simulator<
-    RaftMessagePayload<KeyValueCommand>,
-    KeyValueState,
-    KeyValueCommand
-  > | null>(null);
-
-  private clientRequestNo = 0;
-
-  constructor() {
-    toObservable(this.simulator)
-      .pipe(
-        takeUntilDestroyed(),
-        mergeMap((simulator) => (simulator ? simulator.getEvents() : of()))
-      )
-      .subscribe((event) => this.simulatorStateService.onEvent(event));
-  }
+  protected readonly simulatorWithUiConfig =
+    // todo: something better than 'any'?
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    signal<SimulatorWithUiConfig<any, any, any> | null>(null);
 
   protected runUntilEvent(): void {
-    const simulator = this.simulator();
+    const simulatorWithUiConfig = this.simulatorWithUiConfig();
     doWithErrorHandling(
-      () => simulator?.doTicks({ type: 'until-next-event', maxTicks: 10000 }),
+      () =>
+        simulatorWithUiConfig?.simulator?.doTicks({
+          type: 'until-next-event',
+          maxTicks: 10000,
+        }),
       (err) => this.onError(err)
     );
   }
 
   protected runTicks(ticks: number): void {
-    const simulator = this.simulator();
+    const simulatorWithUiConfig = this.simulatorWithUiConfig();
     doWithErrorHandling(
-      () => simulator?.doTicks({ type: 'ticks', ticks }),
+      () => simulatorWithUiConfig?.simulator?.doTicks({ type: 'ticks', ticks }),
       (err) => this.onError(err)
     );
   }
@@ -142,41 +84,22 @@ export class App {
     }, 10);
   }
 
-  protected sendClientRequest(
-    nodeId: SimulatorNodeId,
-    requestPayload: KeyValueCommand
-  ): void {
-    const simulator = this.simulator();
-    doWithErrorHandling(
-      () => {
-        const msg: ClientRequest<KeyValueCommand> = {
-          type: 'ClientRequest',
-          event: requestPayload,
-          requestId: `req-${++this.clientRequestNo}`,
-        };
-        simulator?.sendClientMessage(nodeId, msg);
-      },
-      (err) => this.onError(err)
-    );
-  }
-
-  protected selectNode(nodeId: NodeId): void {
-    this.selectedNodeId.set(nodeId);
-  }
-
   protected createSimulator(): void {
-    const simulator = doWithErrorHandling(
+    const simulator: Simulator<
+      RaftMessagePayload<KeyValueCommand>,
+      KeyValueState,
+      KeyValueCommand
+    > | null = doWithErrorHandling(
       () => {
         const raft = createRaft<KeyValueCommand>(raftConfig);
-        const fsm = createKeyValueStore({a: 34});
-        const clientHandler: NetworkNode<
-          RaftMessagePayload<KeyValueCommand>
-        > = {
-          receiveMessage: (
-            from: NodeId,
-            payload: RaftMessagePayload<KeyValueCommand>
-          ) => this.handleClientMessage(from, payload),
-        };
+        const fsm = createKeyValueStore({ a: 34 });
+        const clientHandler: NetworkNode<RaftMessagePayload<KeyValueCommand>> =
+          {
+            receiveMessage: (
+              from: NodeId,
+              payload: RaftMessagePayload<KeyValueCommand>
+            ) => this.handleClientMessage(from, payload),
+          };
         return new Simulator<
           RaftMessagePayload<KeyValueCommand>,
           KeyValueState,
@@ -185,10 +108,22 @@ export class App {
       },
       (err) => this.onError(err)
     );
+    if (simulator === null) {
+      this.simulatorWithUiConfig.set(null);
+      return;
+    }
+    const nodeStateViewerComponent = MyTestComponent;
+    const simulatorWithUiConfig: SimulatorWithUiConfig<
+      RaftMessagePayload<KeyValueCommand>,
+      KeyValueState,
+      KeyValueCommand
+    > = {
+      simulator,
+      nodeStateViewerComponent,
+    };
     this.errors.set([]);
-    this.simulator.set(simulator);
-    this.selectedNodeId.set(null);
-    this.simulatorStateService.clear();
+    this.simulatorWithUiConfig.set(simulatorWithUiConfig);
+    this.simulationViewer().reset();
   }
 
   private handleClientMessage(
@@ -204,11 +139,6 @@ export class App {
     console.error(err);
     this.errors.update((errors) => [...errors, err]);
   }
-
-  protected readonly JSON = JSON;
-  protected readonly isSimulatorNodeId = isSimulatorNodeId;
-  protected readonly stateMachineConfig = stateMachineConfig;
-  protected readonly parseInt = Number.parseInt;
 }
 
 const raftConfig: RaftConfig = {
@@ -219,6 +149,21 @@ const raftConfig: RaftConfig = {
 
 type StateMachineEvent = 'evt1' | 'evt2';
 type StateMachineState = 'state1' | 'state2';
+
+type SimulatorWithUiConfig<
+  MessagePayload,
+  StateMachineState,
+  StateMachineEvent
+> = {
+  readonly simulator: Simulator<
+    MessagePayload,
+    StateMachineState,
+    StateMachineEvent
+  >;
+  readonly nodeStateViewerComponent: Type<
+    StateMachineViewer<StateMachineState, StateMachineEvent>
+  >;
+};
 
 const stateMachineConfig: FiniteStateMachineConfig<
   StateMachineState,
@@ -234,3 +179,51 @@ const stateMachineConfig: FiniteStateMachineConfig<
     },
   },
 };
+
+@Component({
+  selector: 'app-test-component',
+  template: `
+    <div style="display: flex; flex-direction: row; gap: 1rem;">
+      <b>Node state:</b>
+      <span>Previous: {{ jsonStateOld() }}</span>
+      <div></div>
+      <span>Current: {{ jsonStateNew() }}</span>
+    </div>
+    <div style="display: flex; flex-direction: row; gap: 1rem;">
+      <b>Connection from client:</b>
+      <input #varName type="text" />
+      <input #varValue type="number" />
+      <button
+        (click)="
+          onSendRequested(varName.value, parseInt(varValue.value));
+          varName.value = '';
+          varValue.value = ''
+        "
+      >
+        send
+      </button>
+    </div>
+  `,
+})
+class MyTestComponent
+  implements StateMachineViewer<KeyValueState, KeyValueCommand>
+{
+  public readonly nodeState = input<NodeStateMachineState<KeyValueState>>();
+  public readonly stateMachineEvent = output<KeyValueCommand>();
+  protected readonly jsonStateOld = computed(() =>
+    JSON.stringify(this.nodeState()?.oldState)
+  );
+  protected readonly jsonStateNew = computed(() =>
+    JSON.stringify(this.nodeState()?.newState)
+  );
+
+  protected onSendRequested(key: string, value: number): void {
+    this.stateMachineEvent.emit({
+      type: 'set',
+      key,
+      value,
+    });
+  }
+
+  protected readonly parseInt = Number.parseInt;
+}

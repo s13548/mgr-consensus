@@ -1,0 +1,25 @@
+Last tick: {{ lastTick() }}
+
+<div style="display: flex; flex-direction: row; gap: 1rem;">
+  @let selectedNodeIdValue = selectedNodeId();
+  <div>
+    <h2>Nodes</h2>
+    <app-node-selector [nodeIds]="nodeIds()" [selectedNodeId]="selectedNodeId()"
+                       (selected)="selectNode($event)"></app-node-selector>
+  </div>
+  <div style="display: flex; flex-direction: column; width: 100%; height: 100%; overflow: auto;">
+    @if (selectedNodeIdValue) {
+      <h2>Selected node: {{ selectedNodeIdValue }}</h2>
+      @if (selectedNodeIdValue && isSimulatorNodeId(selectedNodeIdValue)) {
+        <div>
+          <h3>State</h3>
+          <ng-container #stateMachineViewerHost />
+        </div>
+      }
+      <div>
+        <h3>Events</h3>
+        <app-event-viewer [events]="selectedNodeEventLog()"></app-event-viewer>
+      </div>
+    }
+  </div>
+</div>

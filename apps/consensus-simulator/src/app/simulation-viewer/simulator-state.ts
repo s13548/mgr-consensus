@@ -1,4 +1,4 @@
-import { Injectable, signal } from '@angular/core';
+import { signal } from '@angular/core';
 import {
   ConsensusHandlerStateMachineTransitionEvent,
   SimulatorEvent,
@@ -9,9 +9,13 @@ import {
   ImmutablePartialRecord,
 } from '@consensus-simulator/core/qol';
 import { NodeStateMachineState } from './simulator-state.model';
+import { ClientMessagePayload } from '@consensus-simulator/core/algorithm-api';
 
-@Injectable()
-export class SimulatorStateService<MessagePayload, StateMachineState> {
+export class SimulatorState<
+  MessagePayload,
+  StateMachineState,
+  StateMachineEvent
+> {
   private readonly nodesEventLog = signal<
     NodesEventLog<MessagePayload, StateMachineState>
   >({});
@@ -52,7 +56,10 @@ export class SimulatorStateService<MessagePayload, StateMachineState> {
   }
 
   public onEvent(
-    event: SimulatorEvent<MessagePayload, StateMachineState>
+    event: SimulatorEvent<
+      MessagePayload | ClientMessagePayload<StateMachineEvent>,
+      StateMachineState
+    >
   ): void {
     switch (event.type) {
       case 'message-received':
@@ -81,7 +88,10 @@ export class SimulatorStateService<MessagePayload, StateMachineState> {
 
   private appendNodeEventLog(
     nodeId: NodeId,
-    event: SimulatorEvent<MessagePayload, StateMachineState>
+    event: SimulatorEvent<
+      MessagePayload | ClientMessagePayload<StateMachineEvent>,
+      StateMachineState
+    >
   ): void {
     this.nodesEventLog.update((nodesEventLog) => {
       const oldNodeEventLog = nodesEventLog[nodeId];

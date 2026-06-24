@@ -5,11 +5,11 @@ import {
   input,
   output,
 } from '@angular/core';
-import { NodeStateMachineState } from '../simulator-state.model';
 import {
   findAvailableTransitions,
   FiniteStateMachineConfig,
 } from '@consensus-simulator/state-machines/finite-state-machine';
+import { NodeStateMachineState } from '../simulation-viewer/simulator-state.model';
 
 @Component({
   selector: 'app-state-machine-viewer',
