@@ -1,3 +1,3 @@
-export * from './lib/raft-config';
-export * from './lib/raft-factory';
-export * from './lib/raft/payload';
+export * from './lib/consensus-handler/raft-config';
+export * from './lib/consensus-handler/raft-factory';
+export * from './lib/consensus-handler/raft/payload';

@@ -4,9 +4,11 @@
   <fieldset style="display: flex; flex-direction: column;">
     @for (nodeId of nodeIdsValue; track nodeId) {
       <label style="white-space: nowrap;">
-        <input type="radio" [checked]="nodeId === selectedNodeIdValue" (change)="selectNode(nodeId)"/>
+        <input type="radio" [checked]="nodeId === selectedNodeIdValue" (change)="selectNode(nodeId)" />
         <span>{{ nodeId }}</span>
       </label>
     }
   </fieldset>
+} @else {
+  <span style="white-space: nowrap;">No nodes</span>
 }

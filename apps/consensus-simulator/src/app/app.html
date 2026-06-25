@@ -1,20 +1,33 @@
 <div style="display: flex; flex-direction: column; gap: 1rem;">
   <div style="display: flex; flex-direction: row; gap: 1rem;">
-    <button (click)="createSimulator()">create simulator</button>
-    @if (keepRunning()) {
-      <button (click)="stopRunningConstantly()">Stop</button>
-    } @else {
-      <button (click)="runTicks(1)">Run 1 tick</button>
-      <button (click)="runTicks(10)">Run 10 ticks</button>
-      <button (click)="runTicks(100)">Run 100 ticks</button>
-      <button (click)="runUntilEvent()">Run until event</button>
-      <button (click)="startRunningConstantly()">Run...</button>
-    }
+    <fieldset style="display: flex; flex-direction: row; gap: 0.5rem;">
+      <label>
+        <input type="radio" name="selectedStateMachineType" value="kv" [(ngModel)]="selectedStateMachineType"/>
+        KV
+      </label>
+
+      <label>
+        <input type="radio" name="selectedStateMachineType" value="fsm" [(ngModel)]="selectedStateMachineType"/>
+        FSM
+      </label>
+    </fieldset>
+    <div style="display: flex; flex-direction: row; gap: 0.5rem; align-items: center;">
+      <button (click)="createSimulator()">create simulator</button>
+      @if (keepRunning()) {
+        <button (click)="stopRunningConstantly()">Stop</button>
+      } @else {
+        <button (click)="runTicks(1)">Run 1 tick</button>
+        <button (click)="runTicks(10)">Run 10 ticks</button>
+        <button (click)="runTicks(100)">Run 100 ticks</button>
+        <button (click)="runUntilEvent()">Run until event</button>
+        <button (click)="startRunningConstantly()">Run...</button>
+      }
+    </div>
   </div>
 
   @let simulatorWithUiConfigValue = simulatorWithUiConfig();
   <app-simulation-viewer [simulator]="simulatorWithUiConfigValue?.simulator"
-                         [stateMachineViewerComponent]="simulatorWithUiConfigValue?.nodeStateViewerComponent" />
+                         [stateMachineViewerComponent]="simulatorWithUiConfigValue?.nodeStateViewerComponent"/>
 
   @let errorsValue = errors();
   @if (errorsValue.length > 0) {

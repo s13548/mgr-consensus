@@ -22,10 +22,11 @@ import {
 } from '@consensus-simulator/core/network';
 import { EventViewer } from '../event-viewer/event-viewer';
 import { NodeSelector } from '../node-selector/node-selector';
-import { NodeStateMachineState } from './simulator-state.model';
-import { StateMachineViewer } from './state-machine-viewer.interface';
 import { doWithErrorHandling } from '@consensus-simulator/core/qol';
 import { ClientRequest } from '@consensus-simulator/core/algorithm-api';
+import {
+  NodeStateMachineState, StateMachineInstanceViewer
+} from "../../../../../libs/core/state-machine-api/src/lib/components/state-machine-instance-viewer";
 
 @Component({
   selector: 'app-simulation-viewer',
@@ -43,7 +44,7 @@ export class SimulationViewerComponent<
     Simulator<MessagePayload, StateMachineState, StateMachineEvent> | undefined
   >(undefined);
   public readonly stateMachineViewerComponent =
-    input<Type<StateMachineViewer<StateMachineState, StateMachineEvent>>>();
+    input<Type<StateMachineInstanceViewer<StateMachineState, StateMachineEvent>>>();
   protected readonly stateMachineViewerHost = viewChild(
     'stateMachineViewerHost',
     { read: ViewContainerRef }

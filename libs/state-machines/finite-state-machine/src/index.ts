@@ -1,3 +1,3 @@
-export * from './lib/transitions';
-export * from './lib/config';
-export * from './lib/finite-state-machine-factory';
+export * from './lib/state-machine/transitions';
+export * from './lib/state-machine/config';
+export * from './lib/state-machine/finite-state-machine-factory';

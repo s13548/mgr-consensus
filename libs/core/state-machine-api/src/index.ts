@@ -1,1 +1,1 @@
-export * from './lib/state-machine-api';
+export * from './lib/state-machine/state-machine-api';

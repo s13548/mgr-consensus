@@ -1,2 +1,2 @@
-export * from './lib/model';
-export * from './lib/key-value-store-factory';
+export * from './lib/state-machine/model';
+export * from './lib/state-machine/key-value-store-factory';

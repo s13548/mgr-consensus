@@ -8,8 +8,10 @@ import {
   getRecordKeys,
   ImmutablePartialRecord,
 } from '@consensus-simulator/core/qol';
-import { NodeStateMachineState } from './simulator-state.model';
 import { ClientMessagePayload } from '@consensus-simulator/core/algorithm-api';
+import {
+  NodeStateMachineState
+} from "../../../../../libs/core/state-machine-api/src/lib/components/state-machine-instance-viewer";
 
 export class SimulatorState<
   MessagePayload,

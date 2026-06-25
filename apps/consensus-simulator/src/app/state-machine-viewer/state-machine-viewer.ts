@@ -9,7 +9,9 @@ import {
   findAvailableTransitions,
   FiniteStateMachineConfig,
 } from '@consensus-simulator/state-machines/finite-state-machine';
-import { NodeStateMachineState } from '../simulation-viewer/simulator-state.model';
+import {
+  NodeStateMachineState
+} from "../../../../../libs/core/state-machine-api/src/lib/components/state-machine-instance-viewer";
 
 @Component({
   selector: 'app-state-machine-viewer',

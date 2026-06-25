@@ -1,0 +1,18 @@
+<div style="display: flex; flex-direction: row; gap: 1rem;">
+  <b>Node state:</b>
+  <span>Previous: {{ jsonStateOld() }}</span>
+  <div></div>
+  <span>Current: {{ jsonStateNew() }}</span>
+</div>
+<div style="display: flex; flex-direction: row; gap: 1rem;">
+  <b>Connection from client:</b>
+  <input #varName type="text"/>
+  <button
+    (click)="
+          onSendRequested(varName.value);
+          varName.value = '';
+        "
+  >
+    send
+  </button>
+</div>
