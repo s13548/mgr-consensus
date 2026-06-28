@@ -2,35 +2,33 @@ import {
   ChangeDetectionStrategy,
   Component,
   computed,
-  effect,
-  input,
-  inputBinding,
-  outputBinding,
+  inject,
   signal,
-  Type,
-  viewChild,
-  ViewContainerRef,
 } from '@angular/core';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { mergeMap, of } from 'rxjs';
-import { Simulator, SimulatorEvent } from '@consensus-simulator/simulator';
+import { SimulatorEvent } from '@consensus-simulator/simulator';
 import { SimulatorState } from './simulator-state';
-import {
-  isSimulatorNodeId,
-  NodeId,
-  SimulatorNodeId,
-} from '@consensus-simulator/core/network';
-import { EventViewer } from '../event-viewer/event-viewer';
-import { NodeSelector } from '../node-selector/node-selector';
-import { doWithErrorHandling } from '@consensus-simulator/core/qol';
-import { ClientRequest } from '@consensus-simulator/core/algorithm-api';
-import {
-  NodeStateMachineState, StateMachineInstanceViewer
-} from "../../../../../libs/core/state-machine-api/src/lib/components/state-machine-instance-viewer";
+import { NodeId } from '@consensus-simulator/core/network';
+import { NetworkVisualizerComponent } from './network-visualizer/network-visualizer.component';
+import { CardComponent } from '../../shared/card/card.component';
+import { SimControlsComponent } from './sim-controls/sim-controls.component';
+import { EventViewer } from './event-viewer/event-viewer';
+import { ErrorViewerComponent } from './error-viewer/error-viewer.component';
+import { ErrorsService } from './_services/errors.service';
+import { StateMachineViewerComponent } from './state-machine-viewer/state-machine-viewer.component';
+import { SimulationService } from './_services/simulation.service';
 
 @Component({
   selector: 'app-simulation-viewer',
-  imports: [EventViewer, NodeSelector],
+  imports: [
+    NetworkVisualizerComponent,
+    CardComponent,
+    SimControlsComponent,
+    EventViewer,
+    ErrorViewerComponent,
+    StateMachineViewerComponent,
+  ],
   templateUrl: './simulation-viewer.component.html',
   styleUrl: './simulation-viewer.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -40,16 +38,14 @@ export class SimulationViewerComponent<
   StateMachineState,
   StateMachineEvent
 > {
-  public readonly simulator = input<
-    Simulator<MessagePayload, StateMachineState, StateMachineEvent> | undefined
-  >(undefined);
-  public readonly stateMachineViewerComponent =
-    input<Type<StateMachineInstanceViewer<StateMachineState, StateMachineEvent>>>();
-  protected readonly stateMachineViewerHost = viewChild(
-    'stateMachineViewerHost',
-    { read: ViewContainerRef }
+  private readonly simulationService = inject(SimulationService);
+  private readonly simulatorWithUiConfig = computed(() =>
+    this.simulationService.simulatorWithUiConfig$()
   );
-  private readonly simulatorState = new SimulatorState<
+  protected readonly hasSimulator = computed(
+    () => !!this.simulatorWithUiConfig()
+  );
+  protected readonly simulatorState = new SimulatorState<
     MessagePayload,
     StateMachineState,
     StateMachineEvent
@@ -67,48 +63,25 @@ export class SimulationViewerComponent<
     }
     return this.simulatorState.getNodeEventLog(selectedNodeId);
   });
-  protected readonly selectedNodeStateMachineState =
-    computed<NodeStateMachineState<StateMachineState> | null>(() => {
-      const selectedNodeId = this.selectedNodeId();
-      if (!selectedNodeId) {
-        return null;
-      }
-      return this.simulatorState.getNodeStateMachineState(selectedNodeId);
-    });
   protected readonly lastTick = computed<number | null>(() =>
     this.simulatorState.getLastTick()
   );
-  private clientRequestNo = 0;
+  private readonly errorsService = inject(ErrorsService);
+  protected readonly hasErrors = computed(
+    () => this.errorsService.errors$().length > 0
+  );
 
   constructor() {
-    toObservable(this.simulator)
+    toObservable(this.simulatorWithUiConfig)
       .pipe(
         takeUntilDestroyed(),
-        mergeMap((simulator) => (simulator ? simulator.getEvents() : of()))
+        mergeMap((simulatorWithUiConfig) =>
+          simulatorWithUiConfig
+            ? simulatorWithUiConfig.simulator.getEvents()
+            : of()
+        )
       )
       .subscribe((event) => this.simulatorState.onEvent(event));
-    effect(() => {
-      const stateMachineViewerHost = this.stateMachineViewerHost();
-      if (!stateMachineViewerHost) {
-        return;
-      }
-      stateMachineViewerHost.clear();
-      const stateMachineViewerComponent = this.stateMachineViewerComponent();
-      if (stateMachineViewerComponent) {
-        stateMachineViewerHost.createComponent(stateMachineViewerComponent, {
-          bindings: [
-            // todo: why doesn't IntelliJ understand bindings' names?
-            inputBinding('nodeState', this.selectedNodeStateMachineState),
-            outputBinding<StateMachineEvent>('stateMachineEvent', (event) =>
-              this.sendClientRequest(
-                this.selectedNodeId() as SimulatorNodeId,
-                event
-              )
-            ),
-          ],
-        });
-      }
-    });
   }
 
   public reset(): void {
@@ -116,27 +89,7 @@ export class SimulationViewerComponent<
     this.selectedNodeId.set(null);
   }
 
-  protected selectNode(nodeId: NodeId): void {
+  protected selectNode(nodeId: NodeId | null): void {
     this.selectedNodeId.set(nodeId);
   }
-
-  protected sendClientRequest(
-    nodeId: SimulatorNodeId,
-    requestPayload: StateMachineEvent
-  ): void {
-    const simulator = this.simulator();
-    doWithErrorHandling(
-      () => {
-        const msg: ClientRequest<StateMachineEvent> = {
-          type: 'ClientRequest',
-          event: requestPayload,
-          requestId: `req-${++this.clientRequestNo}`,
-        };
-        simulator?.sendClientMessage(nodeId, msg);
-      },
-      (err) => console.error(err) //this.onError(err)
-    );
-  }
-
-  protected readonly isSimulatorNodeId = isSimulatorNodeId;
 }

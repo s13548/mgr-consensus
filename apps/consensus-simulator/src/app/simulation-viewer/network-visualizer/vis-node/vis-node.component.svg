@@ -1,0 +1,16 @@
+<svg>
+  <circle
+    [attr.cx]="node().x"
+    [attr.cy]="node().y"
+    r="50"
+    [ngClass]="node().id === selectedNodeId() ? 'selected' : 'default'"
+  />
+  <text
+    [attr.x]="node().x"
+    [attr.y]="node().y"
+    text-anchor="middle"
+    dominant-baseline="central"
+  >
+    {{ node().id }}
+  </text>
+</svg>

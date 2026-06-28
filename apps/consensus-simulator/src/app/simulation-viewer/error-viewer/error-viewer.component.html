@@ -1,0 +1,5 @@
+<ul>
+  @for (error of errorsService.errors$(); track error) {
+    <li>{{ error }}</li>
+  }
+</ul>

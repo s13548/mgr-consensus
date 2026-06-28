@@ -1,0 +1,44 @@
+:host {
+  display: inline-block;
+  padding: 1rem;
+}
+
+.container {
+  position: relative;
+  padding: 2px;
+  background: var(--button-border-color);
+  border-radius: 0.5rem;
+  transition: all 0.4s ease;
+
+  .button {
+    display: block;
+    padding: 0.25rem 0.75rem;
+    border-radius: 0.4rem;
+    box-shadow: 2px 2px 3px rgba(0, 0, 0, 0.5);
+    border: none;
+    cursor: pointer;
+    background: var(--surface-bg-color);
+    color: var(--text-color);
+  }
+
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    margin: auto;
+    border-radius: 0.5rem;
+    z-index: -10;
+    filter: blur(0);
+  }
+
+  &:hover::before {
+    background: var(--button-border-color--hover);
+    transition: filter 0.4s ease;
+    filter: blur(0.5em);
+  }
+
+  &:active::before {
+    transition: filter 0.1s ease;
+    filter: blur(0.1em);
+  }
+}

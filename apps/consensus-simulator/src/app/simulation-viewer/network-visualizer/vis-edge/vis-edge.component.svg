@@ -1,0 +1,7 @@
+<svg>
+  <line
+    [attr.x1]="edge().from.x"
+    [attr.y1]="edge().from.y"
+    [attr.x2]="edge().to.x"
+    [attr.y2]="edge().to.y" />
+</svg>

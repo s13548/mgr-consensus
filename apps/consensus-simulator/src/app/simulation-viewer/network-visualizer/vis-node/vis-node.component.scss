@@ -1,0 +1,12 @@
+circle {
+  &.default {
+    fill: var(--node-bg-color);
+  }
+  &.selected {
+    fill: var(--node-bg-color--selected);
+  }
+}
+
+text {
+  fill: var(--text-color);
+}

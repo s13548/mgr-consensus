@@ -1,43 +1,16 @@
-<div style="display: flex; flex-direction: column; gap: 1rem;">
-  <div style="display: flex; flex-direction: row; gap: 1rem;">
-    <fieldset style="display: flex; flex-direction: row; gap: 0.5rem;">
-      <label>
-        <input type="radio" name="selectedStateMachineType" value="kv" [(ngModel)]="selectedStateMachineType"/>
-        KV
-      </label>
+<div style="display: flex; flex-direction: row; gap: 1rem; margin: 0.25rem; align-items: center;">
+  <fieldset style="display: flex; flex-direction: row; gap: 0.5rem; border: 1px solid var(--border-color);">
+    <label>
+      <input type="radio" name="selectedStateMachineType" value="kv" [(ngModel)]="selectedStateMachineType" />
+      KV
+    </label>
 
-      <label>
-        <input type="radio" name="selectedStateMachineType" value="fsm" [(ngModel)]="selectedStateMachineType"/>
-        FSM
-      </label>
-    </fieldset>
-    <div style="display: flex; flex-direction: row; gap: 0.5rem; align-items: center;">
-      <button (click)="createSimulator()">create simulator</button>
-      @if (keepRunning()) {
-        <button (click)="stopRunningConstantly()">Stop</button>
-      } @else {
-        <button (click)="runTicks(1)">Run 1 tick</button>
-        <button (click)="runTicks(10)">Run 10 ticks</button>
-        <button (click)="runTicks(100)">Run 100 ticks</button>
-        <button (click)="runUntilEvent()">Run until event</button>
-        <button (click)="startRunningConstantly()">Run...</button>
-      }
-    </div>
-  </div>
-
-  @let simulatorWithUiConfigValue = simulatorWithUiConfig();
-  <app-simulation-viewer [simulator]="simulatorWithUiConfigValue?.simulator"
-                         [stateMachineViewerComponent]="simulatorWithUiConfigValue?.nodeStateViewerComponent"/>
-
-  @let errorsValue = errors();
-  @if (errorsValue.length > 0) {
-    <div>
-      <h2>Errors</h2>
-      <ul>
-        @for (error of errorsValue; track error) {
-          <li>{{ error }}</li>
-        }
-      </ul>
-    </div>
-  }
+    <label>
+      <input type="radio" name="selectedStateMachineType" value="fsm" [(ngModel)]="selectedStateMachineType" />
+      FSM
+    </label>
+  </fieldset>
+  <button (click)="createSimulator()">Create</button>
 </div>
+
+<app-simulation-viewer />

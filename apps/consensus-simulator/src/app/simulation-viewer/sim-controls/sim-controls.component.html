@@ -1,0 +1,9 @@
+@if (simulationService.keepRunning$()) {
+  <app-button (click)="simulationService.stopRunningConstantly()">Stop</app-button>
+} @else {
+  <app-button (click)="simulationService.runTicks(1)">Run 1 tick</app-button>
+  <app-button (click)="simulationService.runTicks(10)">Run 10 ticks</app-button>
+  <app-button (click)="simulationService.runTicks(100)">Run 100 ticks</app-button>
+  <app-button (click)="simulationService.runUntilEvent()">Run until event</app-button>
+  <app-button (click)="simulationService.startRunningConstantly()">Run...</app-button>
+}

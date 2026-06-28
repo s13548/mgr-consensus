@@ -1,0 +1,44 @@
+table {
+  width: 100%;
+  table-layout: auto;
+  border-collapse: collapse;
+
+  tbody tr {
+    cursor: pointer;
+  }
+
+  tr {
+
+    td, th {
+      white-space: nowrap;
+      border-bottom: 1px solid var(--separator-color);
+    }
+
+    td.col-timestamp {
+      text-align: right;
+    }
+
+    td.col-type {
+      padding-left: 1rem;
+      font-weight: bold;
+    }
+
+    td.col-content {
+      width: 100%;
+      padding-left: 1rem;
+      word-break: normal;
+
+      &--collapsed {
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        overflow: hidden;
+        max-width: 0;
+      }
+
+      &--expanded {
+        white-space: pre-wrap;
+        overflow-wrap: break-word;
+      }
+    }
+  }
+}

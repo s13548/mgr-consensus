@@ -11,7 +11,7 @@ export function stringify(value: any): string {
     case 'undefined':
       return value + '';
     case 'object':
-      return JSON.stringify(value);
+      return JSON.stringify(value, null, 1).replace(/\n/g, '');
     case 'function':
     case 'symbol':
       return value.toString();

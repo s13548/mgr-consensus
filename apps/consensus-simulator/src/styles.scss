@@ -3,4 +3,37 @@
 html, body {
   margin: 0;
   padding: 0;
+  background-color: var(--bg-color);
+}
+
+body {
+  font-family: "Roboto", sans-serif;
+  font-optical-sizing: auto;
+  font-weight: 200;
+  font-style: normal;
+  font-variation-settings: "wdth" 100;
+  font-size: 16px;
+  line-height: 1.5rem;
+  color: var(--text-color);
+}
+
+:root {
+  --bg-color: #fbfbfb;
+  --workspace-bg-color: #ebebeb;
+  --surface-bg-color: var(--bg-color);
+
+  --border-color: #090909;
+  --border-shadow-color: #00b1ff;
+
+  --separator-color: #ccc;
+
+  --button-bg-color: var(--bg-color);
+  --button-border-color: #00b1ff;
+  --button-border-color--hover: #005b80;
+
+  --text-color: #222;
+  --text-color--secondary: #666;
+
+  --node-bg-color: var(--bg-color);
+  --node-bg-color--selected: #00b1ff;
 }

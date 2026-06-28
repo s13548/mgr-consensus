@@ -1,0 +1,61 @@
+<table>
+  <thead>
+  <tr>
+    <th class="col-timestamp">TS</th>
+    <th class="col-type">Type</th>
+    <th class="col-content">Content</th>
+  </tr>
+  </thead>
+  <tbody>
+    @let eventsValue = wrappedEvents();
+    @if (eventsValue) {
+      @for (wrappedEvent of eventsValue; track trackByIdentity($index, wrappedEvent)) {
+        <tr (click)="toggleExpanded($index)">
+          @let event = wrappedEvent.value;
+          @let isExpanded = wrappedEvent.isExpanded;
+          @switch (event.type) {
+            @case ('node-created') {
+              <td class="col-timestamp">{{ event.timestamp }}</td>
+              <td class="col-type">Created</td>
+              <td class="col-content"
+                  [ngClass]="isExpanded ? 'col-content--expanded' : 'col-content--collapsed'">
+              </td>
+            }
+            @case ('node-log') {
+              <td class="col-timestamp">{{ event.timestamp }}</td>
+              <td class="col-type">Log</td>
+              <td class="col-content"
+                  [ngClass]="isExpanded ? 'col-content--expanded' : 'col-content--collapsed'">
+                {{ event.message }}
+              </td>
+            }
+            @case ('message-sent') {
+              <td class="col-timestamp">{{ event.timestamp }}</td>
+              <td class="col-type">SND {{ event.to }}</td>
+              <td class="col-content"
+                  [ngClass]="isExpanded ? 'col-content--expanded' : 'col-content--collapsed'">
+                {{ stringify(event.payload) }}
+              </td>
+            }
+            @case ('message-received') {
+              <td class="col-timestamp">{{ event.timestamp }}</td>
+              <td class="col-type">RCV {{ event.from }}</td>
+              <td class="col-content"
+                  [ngClass]="isExpanded ? 'col-content--expanded' : 'col-content--collapsed'">
+                {{ stringify(event.payload) }}
+              </td>
+            }
+            @default {
+              <td class="col-timestamp"></td>
+              <td class="col-type">Debug</td>
+              <td class="col-content"
+                  [ngClass]="isExpanded ? 'col-content--expanded' : 'col-content--collapsed'">
+                {{ stringify(event) }}
+              </td>
+            }
+          }
+        </tr>
+      }
+    }
+  </tbody>
+</table>
