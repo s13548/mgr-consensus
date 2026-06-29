@@ -2,8 +2,10 @@ import {
   ChangeDetectionStrategy,
   Component,
   computed,
+  effect,
   inject,
   signal,
+  untracked,
 } from '@angular/core';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { mergeMap, of } from 'rxjs';
@@ -57,6 +59,7 @@ export class SimulationViewerComponent<
     ReadonlyArray<MessageInTransit<unknown>>
   >(() => this.simulatorState.getMessagesInTransit());
   protected readonly selectedNodeId = signal<NodeId | null>(null);
+  protected readonly showRightPanel = signal<boolean>(false);
   protected readonly selectedNodeEventLog = computed<
     ReadonlyArray<SimulatorEvent<MessagePayload, StateMachineState>>
   >(() => {
@@ -85,6 +88,19 @@ export class SimulationViewerComponent<
         )
       )
       .subscribe((event) => this.simulatorState.onEvent(event));
+    effect(() => {
+      // effect handling correct animation of cards for selected node
+      const nodeIdToBeSelected = this.selectedNodeId();
+      const showRightPanel = untracked(() => this.showRightPanel());
+      if (!nodeIdToBeSelected) {
+        this.showRightPanel.set(false);
+      } else if (showRightPanel) {
+        this.showRightPanel.set(false);
+        setTimeout(() => this.showRightPanel.set(true), 300);
+      } else {
+        this.showRightPanel.set(true);
+      }
+    });
   }
 
   public reset(): void {

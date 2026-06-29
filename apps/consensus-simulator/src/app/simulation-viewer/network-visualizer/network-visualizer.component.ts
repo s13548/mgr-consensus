@@ -68,12 +68,7 @@ export class NetworkVisualizerComponent {
 
   protected onNodeClick(nodeId: NodeId, event: Event): void {
     event.stopPropagation();
-    if (!this.selectedNodeId() || this.selectedNodeId() === nodeId) {
-      this.selected.emit(nodeId);
-    } else {
-      this.selected.emit(null);
-      setTimeout(() => this.selected.emit(nodeId), 500);
-    }
+    this.selected.emit(nodeId);
   }
 
   protected onBackgroundClick(event: Event) {

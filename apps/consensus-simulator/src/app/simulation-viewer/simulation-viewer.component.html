@@ -12,7 +12,7 @@
 </div>
 
 <div class="panel--right">
-  @if (selectedNodeId()) {
+  @if (showRightPanel()) {
     <app-card class="panel__card" [title]="`${selectedNodeId()} state`" animationDirection="right">
       <app-state-machine-viewer [simulatorState]="simulatorState" [selectedNodeId]="selectedNodeId()"/>
     </app-card>
