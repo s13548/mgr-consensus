@@ -1,11 +1,14 @@
-<svg viewBox="0 0 2000 800" preserveAspectRatio="xMidYMid slice" (click)="onBackgroundClick($event)">
+<svg [attr.viewBox]="viewBox()" preserveAspectRatio="xMidYMid slice" (click)="onBackgroundClick($event)">
   @for (edge of edges(); track edge.from.id + '_' + edge.to.id) {
     <g app-vis-edge [edge]="edge" />
   }
   @for (node of nodes(); track node.id) {
     <g class="node"
-       app-vis-node [node]="node" [selectedNodeId]="selectedNodeId()"
+       app-vis-node [node]="node" [selectedNodeId]="selectedNodeId()" [radius]="nodeRadius()"
        (click)="onNodeClick(node.id, $event)" />
+  }
+  @for (message of messages(); track message.id) {
+    <circle [attr.cx]="message.x" [attr.cy]="message.y" r="10" fill="red" />
   }
 
   <!-- CAT -->

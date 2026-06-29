@@ -20,6 +20,7 @@ export class Network<MessagePayload> {
   private readonly deliverMessageTimer: Timer<
     DeliverMessageTimerParam<MessagePayload>
   >;
+  private nextMessageId = 0;
 
   constructor(
     private readonly clock: ReadonlyClock,
@@ -37,7 +38,7 @@ export class Network<MessagePayload> {
     this.deliverMessageTimer = this.timerSubRegistry.register(
       'deliverMessageTimer',
       (param: DeliverMessageTimerParam<MessagePayload>) =>
-        this.deliverMessage(param.from, param.to, param.payload)
+        this.deliverMessage(param.messageId, param.from, param.to, param.payload)
     );
     const nodes: Map<NodeId, NetworkNode<MessagePayload>> = new Map(
       nodeIds.map((nodeId: SimulatorNodeId) => {
@@ -83,19 +84,22 @@ export class Network<MessagePayload> {
   }
 
   private send(from: NodeId, to: NodeId, payload: MessagePayload): void {
-    const delay = 1;
+    const delay = 10;
+    const messageId = `message-${this.nextMessageId++}`;
     this.eventsSubject.next({
       type: 'message-sent',
+      messageId,
       from,
       to,
       timestamp: this.clock.getTicksElapsed(),
       estimatedReceive: this.clock.getTicksElapsed() + delay,
       payload,
     });
-    this.deliverMessageTimer.schedule(delay, { from, to, payload });
+    this.deliverMessageTimer.schedule(delay, { messageId, from, to, payload });
   }
 
   private deliverMessage(
+    messageId: string,
     from: NodeId,
     to: NodeId,
     payload: MessagePayload
@@ -106,6 +110,7 @@ export class Network<MessagePayload> {
     }
     this.eventsSubject.next({
       type: 'message-received',
+      messageId,
       from,
       to,
       timestamp: this.clock.getTicksElapsed(),
@@ -121,6 +126,7 @@ type NodeCreatedTimerParam = {
 };
 
 type DeliverMessageTimerParam<MessagePayload> = {
+  readonly messageId: string;
   readonly from: NodeId;
   readonly to: NodeId;
   readonly payload: MessagePayload;
@@ -139,6 +145,7 @@ type NodeCreatedEvent = {
 
 type MessageSentEvent<MessagePayload> = {
   readonly type: 'message-sent';
+  readonly messageId: string;
   readonly from: NodeId;
   readonly to: NodeId;
   readonly timestamp: number;
@@ -147,6 +154,7 @@ type MessageSentEvent<MessagePayload> = {
 };
 type MessageSentReceivedEvent<MessagePayload> = {
   readonly type: 'message-received';
+  readonly messageId: string;
   readonly from: NodeId;
   readonly to: NodeId;
   readonly timestamp: number;

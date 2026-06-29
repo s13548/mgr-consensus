@@ -1,9 +1,46 @@
-@if (simulationService.keepRunning$()) {
-  <app-button (click)="simulationService.stopRunningConstantly()">Stop</app-button>
-} @else {
-  <app-button (click)="simulationService.runTicks(1)">Run 1 tick</app-button>
-  <app-button (click)="simulationService.runTicks(10)">Run 10 ticks</app-button>
-  <app-button (click)="simulationService.runTicks(100)">Run 100 ticks</app-button>
-  <app-button (click)="simulationService.runUntilEvent()">Run until event</app-button>
-  <app-button (click)="simulationService.startRunningConstantly()">Run...</app-button>
-}
+<div class="container">
+
+  <app-button (action)="isRunning() ? pause() : play()">
+    <div [ngClass]="isRunning() ? 'button--pause' : 'button--play'">{{ isRunning() ? '&#9208;' : '▶' }}</div>
+  </app-button>
+
+  <div class="separator">&nbsp;</div>
+
+  <div style="display: flex; flex-direction: row;">
+    <app-button (action)="decreaseSpeed()">
+      <div class="button--speed-adjust">&minus;</div>
+    </app-button>
+    <div class="adjust-input">
+      <div class="adjust-input__label">Speed</div>
+      <div class="adjust-input__value">{{ speed() }}x</div>
+    </div>
+    <app-button (action)="increaseSpeed()">
+      <div class="button--speed-adjust">&plus;</div>
+    </app-button>
+  </div>
+
+  <div class="separator">&nbsp;</div>
+
+  <app-button (action)="runUntilEvent()" [disabled]="isRunning()">
+    <div class="button--run-event">Run until event</div>
+  </app-button>
+
+  <div class="separator">&nbsp;</div>
+
+  <div style="display: flex; flex-direction: row;">
+    <app-button (action)="decreaseTicks()" [disabled]="isRunning()">
+      <div class="button--ticks-adjust">&lt;</div>
+    </app-button>
+    <div class="adjust-input">
+      <div class="adjust-input__label">Ticks</div>
+      <div class="adjust-input__value">{{ ticks() }}</div>
+    </div>
+    <app-button (action)="increaseTicks()" [disabled]="isRunning()">
+      <div class="button--ticks-adjust">&gt;</div>
+    </app-button>
+    <app-button (action)="runForTicks()" [disabled]="isRunning()">
+      <div class="button--run-ticks">Go</div>
+    </app-button>
+  </div>
+
+</div>

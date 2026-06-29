@@ -6,19 +6,38 @@
 .container {
   position: relative;
   padding: 2px;
-  background: var(--button-border-color);
+  background: transparent;
   border-radius: 0.5rem;
   transition: all 0.4s ease;
 
-  .button {
+  button {
     display: block;
     padding: 0.25rem 0.75rem;
     border-radius: 0.4rem;
     box-shadow: 2px 2px 3px rgba(0, 0, 0, 0.5);
     border: none;
-    cursor: pointer;
-    background: var(--surface-bg-color);
     color: var(--text-color);
+    user-select: none;
+    transition: transform 0.4s ease, background-color 0.4s ease;
+
+    &:disabled {
+      cursor: default;
+      background-color: rgba(0, 0, 0, 0.1);
+    }
+
+    &:not(:disabled) {
+      cursor: pointer;
+    }
+
+    &:not(:disabled):hover {
+      transition: transform 0.4s ease;
+      transform: scale(1.25);
+    }
+
+    &:not(:disabled):active {
+      transition: transform 0.4s ease;
+      transform: scale(1);
+    }
   }
 
   &::before {
@@ -29,16 +48,19 @@
     border-radius: 0.5rem;
     z-index: -10;
     filter: blur(0);
+    transition: filter 0.1s ease, background-color 0.1s ease, transform 0.4s ease;
   }
 
-  &:hover::before {
+  &:has(button:not(:disabled):hover)::before {
     background: var(--button-border-color--hover);
-    transition: filter 0.4s ease;
+    transition: filter 0.4s ease, background-color 0.4s ease, transform 0.4s ease;
     filter: blur(0.5em);
+    transform: scale(1.25);
   }
 
-  &:active::before {
-    transition: filter 0.1s ease;
+  &:has(button:not(:disabled):active)::before {
+    transition: filter 0.1s ease, background-color 0.1s ease, transform 0.4s ease;
     filter: blur(0.1em);
+    transform: scale(1);
   }
 }

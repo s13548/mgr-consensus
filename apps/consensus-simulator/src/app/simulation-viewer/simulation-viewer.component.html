@@ -33,5 +33,7 @@
 </div>
 
 <app-network-visualizer class="main"
-                        [nodeIds]="nodeIds()" [selectedNodeId]="selectedNodeId()"
+                        [lastTick]="lastTick()"
+                        [nodeIds]="nodeIds()" [messagesInTransit]="messagesInTransit()"
+                        [selectedNodeId]="selectedNodeId()"
                         (selected)="selectNode($event)" />

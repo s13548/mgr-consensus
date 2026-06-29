@@ -9,9 +9,7 @@ import {
   ImmutablePartialRecord,
 } from '@consensus-simulator/core/qol';
 import { ClientMessagePayload } from '@consensus-simulator/core/algorithm-api';
-import {
-  NodeStateMachineState
-} from "../../../../../libs/core/state-machine-api/src/lib/components/state-machine-instance-viewer";
+import { NodeStateMachineState } from '@consensus-simulator/core/state-machine-api';
 
 export class SimulatorState<
   MessagePayload,
@@ -25,6 +23,9 @@ export class SimulatorState<
     NodesStateMachineState<StateMachineState>
   >({});
   private readonly lastTick = signal<number | null>(null);
+  private readonly messagesInTransit = signal<
+    MessagesInTransit<MessagePayload, StateMachineEvent>
+  >({});
 
   public getNodeIds(): ReadonlyArray<NodeId> {
     return Array.from(
@@ -51,6 +52,14 @@ export class SimulatorState<
     return this.lastTick();
   }
 
+  public getMessagesInTransit(): ReadonlyArray<
+    MessageInTransit<MessagePayload | ClientMessagePayload<StateMachineEvent>>
+  > {
+    return Object.values(this.messagesInTransit()).filter(
+      (v) => v !== undefined
+    );
+  }
+
   public clear(): void {
     this.nodesEventLog.set({});
     this.nodesStateMachineState.set({});
@@ -66,9 +75,24 @@ export class SimulatorState<
     switch (event.type) {
       case 'message-received':
         this.appendNodeEventLog(event.to, event);
+        this.messagesInTransit.update((messagesInTransit) => {
+          const { [event.messageId]: _, ...rest } = messagesInTransit;
+          return rest;
+        });
         return;
       case 'message-sent':
         this.appendNodeEventLog(event.from, event);
+        this.messagesInTransit.update((messagesInTransit) => ({
+          ...messagesInTransit,
+          [event.messageId]: {
+            messageId: event.messageId,
+            from: event.from,
+            to: event.to,
+            timestamp: event.timestamp,
+            estimatedReceive: event.estimatedReceive,
+            payload: event.payload,
+          },
+        }));
         return;
       case 'node-log':
         this.appendNodeEventLog(event.nodeId, event);
@@ -134,3 +158,18 @@ type NodesEventLog<MessagePayload, StateMachineState> = ImmutablePartialRecord<
 type SingleNodeEventLog<MessagePayload, StateMachineState> = ReadonlyArray<
   SimulatorEvent<MessagePayload, StateMachineState>
 >;
+
+type MessagesInTransit<MessagePayload, StateMachineEvent> =
+  ImmutablePartialRecord<
+    string,
+    MessageInTransit<MessagePayload | ClientMessagePayload<StateMachineEvent>>
+  >;
+
+export type MessageInTransit<MessagePayload> = {
+  readonly messageId: string;
+  readonly from: NodeId;
+  readonly to: NodeId;
+  readonly timestamp: number;
+  readonly estimatedReceive: number;
+  readonly payload: MessagePayload;
+};

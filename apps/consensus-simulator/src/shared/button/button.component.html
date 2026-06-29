@@ -1,6 +1,6 @@
 <div style="display: flex;">
   <div class="container">
-    <button class="button">
+    <button (click)="onClick()" [disabled]="disabled()">
       <ng-content />
     </button>
   </div>

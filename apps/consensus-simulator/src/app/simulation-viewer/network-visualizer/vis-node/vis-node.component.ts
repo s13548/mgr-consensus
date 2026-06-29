@@ -14,4 +14,5 @@ import { NgClass } from '@angular/common';
 export class VisNodeComponent {
   public readonly node = input.required<VisualNode>();
   public readonly selectedNodeId = input.required<NodeId | null>();
+  public readonly radius = input.required<number>();
 }

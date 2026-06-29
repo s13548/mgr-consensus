@@ -8,7 +8,7 @@ import {
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { mergeMap, of } from 'rxjs';
 import { SimulatorEvent } from '@consensus-simulator/simulator';
-import { SimulatorState } from './simulator-state';
+import { MessageInTransit, SimulatorState } from './simulator-state';
 import { NodeId } from '@consensus-simulator/core/network';
 import { NetworkVisualizerComponent } from './network-visualizer/network-visualizer.component';
 import { CardComponent } from '../../shared/card/card.component';
@@ -53,6 +53,9 @@ export class SimulationViewerComponent<
   protected readonly nodeIds = computed<ReadonlyArray<NodeId>>(() =>
     this.simulatorState.getNodeIds()
   );
+  protected readonly messagesInTransit = computed<
+    ReadonlyArray<MessageInTransit<unknown>>
+  >(() => this.simulatorState.getMessagesInTransit());
   protected readonly selectedNodeId = signal<NodeId | null>(null);
   protected readonly selectedNodeEventLog = computed<
     ReadonlyArray<SimulatorEvent<MessagePayload, StateMachineState>>

@@ -2,7 +2,7 @@
   <circle
     [attr.cx]="node().x"
     [attr.cy]="node().y"
-    r="50"
+    [attr.r]="radius()"
     [ngClass]="node().id === selectedNodeId() ? 'selected' : 'default'"
   />
   <text

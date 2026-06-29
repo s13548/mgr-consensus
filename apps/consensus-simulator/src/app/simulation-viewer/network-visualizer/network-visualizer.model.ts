@@ -10,3 +10,9 @@ export type VisualEdge = {
   readonly from: VisualNode;
   readonly to: VisualNode;
 };
+
+export type VisualMessage = {
+  readonly id: string;
+  readonly x: number;
+  readonly y: number;
+};
