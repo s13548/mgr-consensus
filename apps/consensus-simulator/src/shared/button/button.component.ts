@@ -13,6 +13,7 @@ import {
 })
 export class ButtonComponent {
   public readonly disabled = input<boolean>(false);
+  public readonly type = input<'button' | 'submit' | 'reset'>('button');
   public readonly action = output<void>();
 
   protected onClick(): void {

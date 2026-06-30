@@ -1,0 +1,29 @@
+:host {
+  display: contents;
+}
+
+form {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  margin: 0.25rem;
+  align-items: center;
+  height: 100%;
+
+  fieldset {
+    display: flex;
+    flex-direction: row;
+    gap: 0.5rem;
+    border: 1px solid var(--border-color);
+  }
+
+  .buttons {
+    margin-top: auto;
+
+    .button-content {
+      font-size: 1.25rem;
+      line-height: 1.25rem;
+      padding: 0.5rem 1rem;
+    }
+  }
+}

@@ -64,6 +64,7 @@ export class SimulatorState<
     this.nodesEventLog.set({});
     this.nodesStateMachineState.set({});
     this.lastTick.set(null);
+    this.messagesInTransit.set({});
   }
 
   public onEvent(

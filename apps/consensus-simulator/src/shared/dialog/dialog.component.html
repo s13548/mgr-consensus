@@ -1,0 +1,12 @@
+@if (isOpen()) {
+  <div class="backdrop">
+    <dialog [open]="isOpen()">
+      <div class="close-button-container">
+        <app-button (action)="close()">x</app-button>
+      </div>
+      <div class="content-container">
+        <ng-content />
+      </div>
+    </dialog>
+  </div>
+}

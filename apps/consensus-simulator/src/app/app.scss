@@ -1,12 +1,9 @@
-$margin: 0.25rem;
-
 :host {
   position: relative;
   display: flex;
   flex-direction: column;
   justify-content: center;
   box-sizing: border-box;
-  width: calc(100vw - 2 * $margin);
-  height: calc(100vh - 2 * $margin);
-  margin: $margin;
+  width: 100vw;
+  height: 100vh;
 }

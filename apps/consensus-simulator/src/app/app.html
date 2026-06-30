@@ -1,16 +1,7 @@
-<div style="display: flex; flex-direction: row; gap: 1rem; margin: 0.25rem; align-items: center;">
-  <fieldset style="display: flex; flex-direction: row; gap: 0.5rem; border: 1px solid var(--border-color);">
-    <label>
-      <input type="radio" name="selectedStateMachineType" value="kv" [(ngModel)]="selectedStateMachineType" />
-      KV
-    </label>
+<app-button (action)="newSimulationDialog.open()">
+  New simulation
+</app-button>
 
-    <label>
-      <input type="radio" name="selectedStateMachineType" value="fsm" [(ngModel)]="selectedStateMachineType" />
-      FSM
-    </label>
-  </fieldset>
-  <button (click)="createSimulator()">Create</button>
-</div>
+<app-new-simulation-dialog #newSimulationDialog (createRequested)="resetViewer()" />
 
 <app-simulation-viewer />

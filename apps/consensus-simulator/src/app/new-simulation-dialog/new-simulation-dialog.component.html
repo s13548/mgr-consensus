@@ -1,0 +1,20 @@
+<app-dialog>
+  <form>
+    <fieldset>
+      <label>
+        <input type="radio" name="selectedStateMachineType" value="kv" [(ngModel)]="selectedStateMachineType" />
+        KV
+      </label>
+
+      <label>
+        <input type="radio" name="selectedStateMachineType" value="fsm" [(ngModel)]="selectedStateMachineType" />
+        FSM
+      </label>
+    </fieldset>
+    <div class="buttons">
+      <app-button (action)="onCreateClick()" type="submit">
+        <div class="button-content">Create</div>
+      </app-button>
+    </div>
+  </form>
+</app-dialog>
