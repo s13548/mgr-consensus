@@ -6,6 +6,7 @@ import {
   inject,
   signal,
   untracked,
+  viewChild,
 } from '@angular/core';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { mergeMap, of } from 'rxjs';
@@ -76,6 +77,9 @@ export class SimulationViewerComponent<
   protected readonly hasErrors = computed(
     () => this.errorsService.errors$().length > 0
   );
+  private readonly networkVisualizer = viewChild.required(
+    NetworkVisualizerComponent
+  );
 
   constructor() {
     toObservable(this.simulatorWithUiConfig)
@@ -106,6 +110,7 @@ export class SimulationViewerComponent<
   public reset(): void {
     this.simulatorState.clear();
     this.selectedNodeId.set(null);
+    this.networkVisualizer().resetPanAndZoom();
   }
 
   protected selectNode(nodeId: NodeId | null): void {

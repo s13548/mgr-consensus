@@ -2,9 +2,11 @@ import {
   ChangeDetectionStrategy,
   Component,
   computed,
+  ElementRef,
   input,
   output,
   signal,
+  viewChild,
 } from '@angular/core';
 import {
   isSimulatorNodeId,
@@ -43,17 +45,9 @@ export class NetworkVisualizerComponent {
   private readonly simulatorNodeIds = computed<ReadonlyArray<SimulatorNodeId>>(
     () => this.nodeIds().filter((nodeId) => isSimulatorNodeId(nodeId))
   );
-  protected readonly viewBox = signal<string>(
-    `0 0 ${width} ${height}`
-  ).asReadonly();
-  protected readonly nodeRadius = computed<number>(
-    () => (radius * Math.sin(Math.PI / this.simulatorNodeIds().length)) / 2
-  );
-
   protected readonly nodes = computed<ReadonlyArray<VisualNode>>(() =>
     prepareNodes(this.simulatorNodeIds())
   );
-
   protected readonly edges = computed<ReadonlyArray<VisualEdge>>(() =>
     prepareEdges(this.nodes())
   );
@@ -65,15 +59,100 @@ export class NetworkVisualizerComponent {
       this.nodeRadius()
     )
   );
+  protected readonly viewBox = signal<string>(
+    `0 0 ${width} ${height}`
+  ).asReadonly();
+  protected readonly nodeRadius = computed<number>(
+    () => (radius * Math.sin(Math.PI / this.simulatorNodeIds().length)) / 2
+  );
+  protected readonly scale = signal<number>(1);
+  protected readonly translateX = signal<number>(0);
+  protected readonly translateY = signal<number>(0);
+  private readonly svg = viewChild.required('svg', {
+    read: ElementRef<SVGElement>,
+  });
 
-  protected onNodeClick(nodeId: NodeId, event: Event): void {
-    event.stopPropagation();
-    this.selected.emit(nodeId);
+  private dragging = false;
+  private moved = false;
+  private lastX = 0;
+  private lastY = 0;
+
+  public resetPanAndZoom(): void {
+    this.translateX.set(0);
+    this.translateY.set(0);
+    this.scale.set(1);
+  }
+
+  onPointerDown(event: PointerEvent) {
+    this.dragging = true;
+    this.moved = false;
+    this.lastX = event.clientX;
+    this.lastY = event.clientY;
+    (event.target as Element).setPointerCapture(event.pointerId);
+  }
+
+  onPointerMove(event: PointerEvent) {
+    if (!this.dragging) return;
+
+    const dx = event.clientX - this.lastX;
+    const dy = event.clientY - this.lastY;
+
+    this.translateX.update((translateX) => translateX + dx);
+    this.translateY.update((translateY) => translateY + dy);
+
+    this.lastX = event.clientX;
+    this.lastY = event.clientY;
+
+    if (Math.abs(dx) > 2 || Math.abs(dy) > 2) {
+      this.moved = true;
+    }
+  }
+
+  onPointerUp(event: PointerEvent) {
+    event.preventDefault();
+    this.dragging = false;
+  }
+
+  onWheel(event: WheelEvent) {
+    event.preventDefault();
+
+    const svg = this.svg().nativeElement;
+    const pt = svg.createSVGPoint();
+    pt.x = event.clientX;
+    pt.y = event.clientY;
+
+    const p = pt.matrixTransform(svg.getScreenCTM().inverse());
+
+    const oldScale = this.scale();
+    const factor = event.deltaY < 0 ? 1.1 : 0.9;
+
+    this.scale.set(Math.min(10, Math.max(0.2, oldScale * factor)));
+
+    // Zoom around cursor
+    this.translateX.set(
+      p.x - (p.x - this.translateX()) * (this.scale() / oldScale)
+    );
+    this.translateX.set(
+      p.y - (p.y - this.translateX()) * (this.scale() / oldScale)
+    );
   }
 
   protected onBackgroundClick(event: Event) {
     event.stopPropagation();
+    event.preventDefault();
+    if (this.moved) {
+      return;
+    }
     this.selected.emit(null);
+  }
+
+  protected onNodeClick(nodeId: NodeId, event: Event): void {
+    event.stopPropagation();
+    event.preventDefault();
+    if (this.moved) {
+      return;
+    }
+    this.selected.emit(nodeId);
   }
 }
 
